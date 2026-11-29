@@ -95,6 +95,8 @@
   /* v2.3 : zones, unités pédagogiques (RUP, co-RUP), écoles et effectifs officiels de la CS (data/pobe-up.js) —
      posés une fois par version des données, sans écraser ce que l'utilisateur a saisi. */
   const UPO = global.PobeUP ? global.PobeUP.installer({ data, uid, saveData, anneeActive }) : null;
+  /* v3.9.7 : contacts des directeurs et téléphones des agents (cases vides seulement, une seule fois) */
+  if (global.ContactsPobe) global.ContactsPobe.installer({ data, saveData });
 
   /** L'année scolaire de référence, celle que porte le sélecteur d'en-tête. */
   function anneeActive() {

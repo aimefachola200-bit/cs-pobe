@@ -1,5 +1,5 @@
 {
- "version": "b09fe7746648",
+ "version": "d7ae9567f40d",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -9,6 +9,7 @@
   "assets/educmaster/educmaster_modele_notes_primaire.xlsx",
   "cd",
   "css/style.css",
+  "data/contacts-pobe.js",
   "data/directeurs-pobe.js",
   "data/documents-officiels.js",
   "data/officiel.js",
@@ -68,6 +69,7 @@
   "js/choix.js",
   "js/classes.js",
   "js/config.js",
+  "js/contacts-pobe.js",
   "js/doc-export.js",
   "js/documents-scolaires.js",
   "js/donnees.js",

@@ -32,12 +32,18 @@
       Depuis le 30/11/2024, les numéros mobiles comptent 10 chiffres et commencent par 01 ; un ancien numéro
       à 8 chiffres reçoit le préfixe 01. */
   function normaliser(brut) {
-    let n = String(brut || '').replace(/[^\d+]/g, '');
-    if (!n) return '';
-    n = n.replace(/^\+/, '').replace(/^00/, '');
-    if (n.indexOf('229') === 0 && n.length >= 11) n = n.slice(3);
-    if (n.length === 8) n = '01' + n;
-    return /^01\d{8}$/.test(n) ? '229' + n : '';
+    /* plusieurs numéros dans la case (« 0197… / 0143… ») : le premier numéro valide est retenu */
+    const un = (seg) => {
+      let n = String(seg || '').replace(/[^\d+]/g, '');
+      if (!n) return '';
+      n = n.replace(/^\+/, '').replace(/^00/, '');
+      if (n.indexOf('229') === 0 && n.length >= 11) n = n.slice(3);
+      if (n.length === 8) n = '01' + n;
+      return /^01\d{8}$/.test(n) ? '229' + n : '';
+    };
+    const segs = String(brut || '').split(/[\/;,]| ou /i);
+    for (const s of segs) { const v = un(s); if (v) return v; }
+    return '';
   }
   const lisible = n => n ? '+229 ' + n.slice(3).replace(/(\d{2})(?=\d)/g, '$1 ') : '';
 
