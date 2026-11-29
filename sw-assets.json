@@ -1,5 +1,5 @@
 {
- "version": "d7ae9567f40d",
+ "version": "c234d378c142",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -10,6 +10,7 @@
   "cd",
   "css/style.css",
   "data/contacts-pobe.js",
+  "data/directeurs-maj.js",
   "data/directeurs-pobe.js",
   "data/documents-officiels.js",
   "data/officiel.js",
@@ -70,6 +71,7 @@
   "js/classes.js",
   "js/config.js",
   "js/contacts-pobe.js",
+  "js/directeurs-maj.js",
   "js/doc-export.js",
   "js/documents-scolaires.js",
   "js/donnees.js",
