@@ -1,5 +1,5 @@
 {
- "version": "c234d378c142",
+ "version": "893a90b76e4c",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -14,6 +14,7 @@
   "data/directeurs-pobe.js",
   "data/documents-officiels.js",
   "data/officiel.js",
+  "data/personnel-pobe.js",
   "data/pobe-stats.js",
   "data/pobe-up.js",
   "data/ref.js",
@@ -99,6 +100,7 @@
   "js/officiel.js",
   "js/pedagogie-cs.js",
   "js/pedagogie.js",
+  "js/personnel-pobe.js",
   "js/pieces.js",
   "js/pobe-up.js",
   "js/presences.js",

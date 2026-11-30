@@ -98,6 +98,8 @@
   /* v3.9.7 : contacts des directeurs et téléphones des agents (cases vides seulement, une seule fois) */
   /* v3.9.8 : directeurs du cahier de contrôle DDEMP (remplacement, une seule fois) */
   if (global.DirecteursMaj) global.DirecteursMaj.installer({ data, saveData, uid });
+  /* v3.9.9 : liste du personnel de la CS (276 agents) sans doublon, directeurs à leur poste actuel */
+  if (global.PersonnelPobe) global.PersonnelPobe.installer({ data, saveData, uid });
   if (global.ContactsPobe) global.ContactsPobe.installer({ data, saveData });
 
   /** L'année scolaire de référence, celle que porte le sélecteur d'en-tête. */
