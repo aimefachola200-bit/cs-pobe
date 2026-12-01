@@ -1,5 +1,5 @@
 {
- "version": "5d67666d86a5",
+ "version": "b652ebe29d89",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -98,6 +98,7 @@
   "js/listes-cs.js",
   "js/logo-ecole.js",
   "js/modele-xlsx.js",
+  "js/oeil.js",
   "js/officiel.js",
   "js/pedagogie-cs.js",
   "js/pedagogie.js",
