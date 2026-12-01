@@ -1,5 +1,5 @@
 {
- "version": "893a90b76e4c",
+ "version": "5d67666d86a5",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -70,6 +70,7 @@
   "js/certificats.js",
   "js/choix.js",
   "js/classes.js",
+  "js/comptes-cs.js",
   "js/config.js",
   "js/contacts-pobe.js",
   "js/directeurs-maj.js",

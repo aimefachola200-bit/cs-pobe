@@ -8,7 +8,7 @@
    Conception : Maître Aimé FACHOLA */
 (function (global) {
   'use strict';
-  const VERSION = 1;
+  const VERSION = 2;
   const normNom = (t) => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/[^A-Z0-9/]+/g, ' ')
     .replace(/\b(EPP|EPM|EPV|EP|EM|ECOLE|LE|LA|LES|L|DE|DU|D|DES|ET)\b/g, ' ').replace(/\s+/g, '');
   const toks = (nom, pre) => new Set(String((nom || '') + ' ' + (pre || '')).normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase()
@@ -27,6 +27,7 @@
     const M = global.DIRECTEURS_MAJ || { ecoles: {}, retire: [], personnel: [] };
     const parCle = {}; data.ecoles.forEach(e => { parCle[(maternelle(e) ? 'M:' : 'P:') + normNom(e.nom)] = e; });
     const cleDe = {}; Object.keys(parCle).forEach(k => { cleDe[parCle[k].id] = k; });
+    const vides = new Set((M.vide || []).map(k => parCle[k] && parCle[k].id).filter(Boolean));
     const dirCahier = {}; Object.entries(M.ecoles || {}).forEach(([k, n]) => { if (parCle[k] && n.d) dirCahier[parCle[k].id] = toks(n.d, ''); });
     const tousCahier = Object.values(dirCahier);
     const retires = (M.retire || []).map(x => toks(x.nom, x.prenoms));
@@ -40,7 +41,7 @@
     L.forEach(a => {
       const e = a.ecole ? parCle[a.ecole] : null; if (a.ecole && !e) return;
       const t = toks(a.nom, a.prenoms);
-      if (estDir(a) && e && dirCahier[e.id] && !memePersonne(dirCahier[e.id], t)) return;      // ancien directeur : retiré
+      if (estDir(a) && e && (vides.has(e.id) || dirCahier[e.id] && !memePersonne(dirCahier[e.id], t))) return;   // ancien directeur : retiré
       if (retires.some(x => memePersonne(x, t))) return;
       const dirAilleurs = tousCahier.some(d => memePersonne(d, t)) && !(e && dirCahier[e.id] && memePersonne(dirCahier[e.id], t));
       cand.push({ a, e, t, dirAilleurs });
@@ -60,7 +61,7 @@
         const x = ici[0]; Object.entries(champs).forEach(([k, v]) => { if (!vide(v) && vide(x[k])) x[k] = v; });
         x.ecoleId = e.id; x.fonction = a.fonction || x.fonction; st.deplaces++;
       } else if (!ici.length) {
-        const o = Object.assign({ id: uid(), categorie: 'Enseignant', nom: a.nom, prenoms: a.prenoms, fonction: a.fonction || '' }, champs);
+        const o = Object.assign({ id: uid(), categorie: 'Enseignant', nom: (a.nom + ' ' + (a.prenoms || '')).trim(), prenoms: '', fonction: a.fonction || '' }, champs);
         if (e) o.ecoleId = e.id; else if (a.service) o.service = a.service;
         data.personnel.push(o); st.ajoutes++;
       }
@@ -88,6 +89,8 @@
       if (d) { fusion(d.p, p); sup.add(p); } else l.push({ p, t });
     });
     if (sup.size) { data.personnel = data.personnel.filter(p => !sup.has(p)); st.fusionnes += sup.size; }
+    // 6) « nom et prénoms » dans une seule case (comme la fiche de l'application) : le nom seul ne s'affiche plus
+    data.personnel.forEach(p => { if (!vide(p.prenoms)) { const pre = String(p.prenoms).trim(); if (pre && String(p.nom || '').toUpperCase().indexOf(pre.toUpperCase()) < 0) p.nom = (String(p.nom || '') + ' ' + pre).trim(); p.prenoms = ''; } });
     if (!r) { r = { id: 'personnelPobe' }; data.reglages.push(r); }
     r.valeur = VERSION; saveData();
     return st;
