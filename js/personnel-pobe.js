@@ -8,7 +8,7 @@
    Conception : Maître Aimé FACHOLA */
 (function (global) {
   'use strict';
-  const VERSION = 2;
+  const VERSION = 3;
   const normNom = (t) => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/[^A-Z0-9/]+/g, ' ')
     .replace(/\b(EPP|EPM|EPV|EP|EM|ECOLE|LE|LA|LES|L|DE|DU|D|DES|ET)\b/g, ' ').replace(/\s+/g, '');
   const toks = (nom, pre) => new Set(String((nom || '') + ' ' + (pre || '')).normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase()
@@ -51,11 +51,15 @@
       if (dirAilleurs) return;                                     // son poste de directeur vient du cahier (directeurs-maj)
       const ici = data.personnel.filter(x => memePersonne(t, toks(x.nom, x.prenoms)));
       const base = ici.find(x => e && x.ecoleId === e.id) || (e ? null : ici[0]);
-      const champs = { sexe: a.sexe, corps: a.corps, statut: a.statut, grade: a.grade, matricule: a.matricule, telephone: a.telephone };
+      const champs = { sexe: a.sexe, corps: a.corps, statut: a.statut, grade: a.grade, matricule: a.matricule, telephone: a.telephone, dateNaissance: a.dateNaissance, lieuNaiss: a.lieuNaiss, datePriseServiceFP: a.datePriseServiceFP, datePriseServiceEcole: a.datePriseServiceEcole, datePriseServiceDept: a.datePriseServiceDept, indice: a.indice };
       if (base) {
         Object.entries(champs).forEach(([k, v]) => { if (!vide(v) && vide(base[k])) { base[k] = v; } });
         if (vide(base.fonction) && a.fonction) base.fonction = a.fonction;
         st.completes++;
+      } else if (e && a.ancienne && parCle[a.ancienne] && ici.some(x => x.ecoleId === parCle[a.ancienne].id)) {
+        // agent muté (fichier 2026) : sa fiche passe de l'ancienne école à la nouvelle, sans doublon
+        const x = ici.find(y => y.ecoleId === parCle[a.ancienne].id); Object.entries(champs).forEach(([k, v]) => { if (!vide(v) && vide(x[k])) x[k] = v; });
+        x.ecoleId = e.id; if (a.fonction) x.fonction = a.fonction; st.deplaces++;
       } else if (ici.length && e && ici.some(x => !x.ecoleId || estDir(x) && dirCahier[x.ecoleId] && !memePersonne(dirCahier[x.ecoleId], t))) {
         // ancien directeur d'une autre école, ou agent sans école : placé à son poste actuel
         const x = ici[0]; Object.entries(champs).forEach(([k, v]) => { if (!vide(v) && vide(x[k])) x[k] = v; });

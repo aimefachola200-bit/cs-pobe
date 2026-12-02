@@ -6,7 +6,7 @@
    Conception : Maître Aimé FACHOLA */
 (function (global) {
   'use strict';
-  const VERSION = 2;
+  const VERSION = 3;
   const normNom = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/[^A-Z0-9/]+/g, ' ')
     .replace(/\b(EPP|EPM|EPV|EP|EM|ECOLE|LE|LA|LES|L|DE|DU|D|DES|ET)\b/g, ' ').replace(/\s+/g, '');
   const toks = (nom, pre) => new Set(String((nom || '') + ' ' + (pre || '')).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
