@@ -1,5 +1,5 @@
 {
- "version": "ecf5bed70c06",
+ "version": "033e13c60bbf",
  "files": [
   "./",
   "LISEZ-MOI.pdf",
@@ -68,6 +68,7 @@
   "js/carriere.js",
   "js/cep-zone.js",
   "js/certificats.js",
+  "js/charges.js",
   "js/choix.js",
   "js/classes.js",
   "js/comptes-cs.js",
