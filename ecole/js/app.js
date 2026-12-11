@@ -897,6 +897,13 @@
         ['Enseignant', ['Éducateur', 'ACDPCTD (AME) / Éducateur'], 'Administratif', 'Soutien'],
         p.categorie || 'Enseignant', true)
       + '</div></div>'
+      + '<div class="form-section"><h4>Photo d\'identité</h4>'
+      + '<p class="petit muet mb-15">Caméra ou fichier ; la photo est réduite puis conservée sur cet ordinateur.</p>'
+      + '<input type="file" id="photoApprenant" accept="image/*" onchange="chargerPhoto(this)">'
+      + BOUTONS_PHOTO
+      + '<div id="apercuPhoto" class="mt-15">' + (p.photo ? '<img src="' + p.photo + '" style="max-height:120px;border-radius:6px;">' : '')
+      + '</div><input type="hidden" name="photo" value="' + echapper(p.photo || '') + '">'
+      + '</div>'
       + '<div class="form-section"><h4>Informations professionnelles</h4><div class="form-grid">'
       + '<div class="form-group"><label>Grade *</label><select name="grade" required>'
       + '<option value="">— Sélectionner —</option>' + grades + '</select></div>'
@@ -4359,6 +4366,7 @@
       + '<p class="petit muet mb-15">La photo est réduite puis conservée sur cet ordinateur ; '
       + 'elle ne part sur aucun réseau.</p>'
       + '<input type="file" id="photoApprenant" accept="image/*" onchange="chargerPhoto(this)">'
+      + BOUTONS_PHOTO
       + '<div id="apercuPhoto" class="mt-15">' + (a2.photo
         ? '<img src="' + a2.photo + '" style="max-height:120px;border-radius:6px;">' : '')
       + '</div><input type="hidden" name="photo" value="' + echapper(a2.photo || '') + '">'
@@ -4371,6 +4379,51 @@
 
   /* La photo est redimensionnée avant d'être conservée : une photo d'appareil
      dépasse les mégaoctets, et la mémoire du navigateur est limitée. */
+  /* v3.9.15 : prise de photo à la caméra (avant/arrière) ou depuis un fichier ; la photo est réduite puis gardée dans le formulaire ouvert */
+  function appliquerPhotoForm(url) {
+    const champ = document.querySelector('#modalBody [name=photo]'); if (champ) champ.value = url || '';
+    const ap = document.getElementById('apercuPhoto');
+    if (ap) ap.innerHTML = url ? '<img src="' + url + '" style="max-height:120px;border-radius:6px;">' : '';
+  }
+  window.retirerPhoto = function () { appliquerPhotoForm(''); };
+  window.prendrePhoto = function () {
+    let flux = null, face = 'user';
+    const fond = document.createElement('div');
+    fond.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px';
+    fond.innerHTML = '<video autoplay playsinline muted style="max-width:100%;max-height:65vh;border-radius:10px;background:#000"></video>'
+      + '<div id="camMsg" style="color:#fff;font-size:13px">Démarrage de la caméra…</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
+      + '<button type="button" class="btn btn-primary" id="camSnap">Prendre la photo</button>'
+      + '<button type="button" class="btn btn-info" id="camFlip">Avant / Arrière</button>'
+      + '<button type="button" class="btn btn-danger" id="camFin">Fermer</button></div>';
+    document.body.appendChild(fond);
+    const v = fond.querySelector('video'), msg = fond.querySelector('#camMsg');
+    const stop = () => { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } };
+    const fermer = () => { stop(); fond.remove(); };
+    async function demarrer() {
+      stop();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'Caméra indisponible ici : utilisez « Choisir un fichier ».'; return; }
+      try {
+        flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: face } }, audio: false });
+        v.srcObject = flux; v.style.transform = face === 'user' ? 'scaleX(-1)' : '';
+        msg.textContent = face === 'user' ? 'Caméra avant' : 'Caméra arrière';
+      } catch (e) { msg.textContent = e && e.name === 'NotAllowedError' ? 'Accès à la caméra refusé : autorisez-le dans les réglages du navigateur.' : 'Caméra introuvable : utilisez « Choisir un fichier ».'; }
+    }
+    fond.querySelector('#camSnap').onclick = () => {
+      if (!flux || !v.videoWidth) { msg.textContent = "La caméra n'est pas prête."; return; }
+      const k = Math.min(1, 320 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+      c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+      const g = c.getContext('2d'); if (face === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+      g.drawImage(v, 0, 0, c.width, c.height);
+      appliquerPhotoForm(c.toDataURL('image/jpeg', 0.78)); fermer();
+    };
+    fond.querySelector('#camFlip').onclick = () => { face = face === 'user' ? 'environment' : 'user'; demarrer(); };
+    fond.querySelector('#camFin').onclick = fermer;
+    demarrer();
+  };
+  const BOUTONS_PHOTO = '<div class="mt-15"><button type="button" class="btn btn-primary" onclick="prendrePhoto()">Prendre la photo (caméra)</button> '
+    + '<button type="button" class="btn btn-danger" onclick="retirerPhoto()">Retirer</button></div>';
+
   function chargerPhoto(input) {
     const fichier = input.files && input.files[0];
     if (!fichier) return;
@@ -5239,6 +5292,7 @@
       + '</div>'
       + '<div class="form-group mt-15"><label>Photo du candidat</label>'
       + '<input type="file" id="photoApprenant" accept="image/*" onchange="chargerPhoto(this)">'
+      + BOUTONS_PHOTO
       + '<div id="apercuPhoto" class="mt-15">' + (c.photo
         ? '<img src="' + c.photo + '" style="max-height:110px;border-radius:6px;">' : '')
       + '</div><input type="hidden" name="photo" value="' + echapper(c.photo || '') + '"></div>'
@@ -5457,6 +5511,7 @@
       + '<p class="petit muet mb-15">La photo est réduite puis conservée sur cet ordinateur ; '
       + 'elle ne part sur aucun réseau.</p>'
       + '<input type="file" id="photoApprenant" accept="image/*" onchange="chargerPhoto(this)">'
+      + BOUTONS_PHOTO
       + '<div id="apercuPhoto" class="mt-15">' + (c.photo
         ? '<img src="' + c.photo + '" style="max-height:120px;border-radius:6px;">' : '')
       + '</div><input type="hidden" name="photo" value="' + echapper(c.photo || '') + '">'
