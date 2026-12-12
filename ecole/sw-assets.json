@@ -82,7 +82,7 @@
   "js/graphiques.js",
   "js/guide-contenu.js",
   "js/guide.js",
-  "js/icones.js",
+  "js/icones.js", "js/icone-perso.js",
   "js/import.js",
   "js/infra-zone.js",
   "js/interface.js",

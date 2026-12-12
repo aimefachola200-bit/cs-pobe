@@ -878,6 +878,7 @@
       + '</td></tr>';
     }).join('')
       || '<tr><td colspan="10" class="text-center">Aucun agent pour ce filtre</td></tr>';
+    ajouterBoutonSelection();
   }
 
   function openPersonnelModal(id, categorieParDefaut) {
@@ -972,6 +973,66 @@
     }
     enregistrer('personnel', obj, id, renderPersonnel);
   }
+  /* ---- Sélection multiple : supprimer plusieurs enseignants en une fois ---- */
+  function ajouterBoutonSelection() {
+    if (document.getElementById('btnSelPers')) return;
+    var s = document.getElementById('searchPersonnel');
+    if (!s || !s.parentNode) return;
+    var b = document.createElement('button');
+    b.id = 'btnSelPers'; b.type = 'button'; b.className = 'btn btn-danger btn-sm';
+    b.style.marginLeft = '8px'; b.textContent = '☑ Sélection multiple (supprimer plusieurs)';
+    b.onclick = selectionMultiplePersonnel;
+    s.parentNode.insertBefore(b, s.nextSibling);
+  }
+  function selectionMultiplePersonnel() {
+    var tous = data.personnel.filter(function (p) { return (p.categorie || 'Enseignant') === 'Enseignant'; });
+    if (!tous.length) { alert('Aucun enseignant à sélectionner.'); return; }
+    var coches = {};
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;color:#1d2939;border-radius:10px;max-width:640px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:inherit';
+    var bs = 'padding:7px 12px;border:1px solid #98a2b3;border-radius:6px;background:#fff;color:#1d2939;cursor:pointer;font-size:14px';
+    box.innerHTML = '<div style="padding:14px 16px;border-bottom:1px solid #e4e7ec;display:flex;justify-content:space-between;align-items:center"><b>Sélection multiple : supprimer plusieurs enseignants</b>'
+      + '<button type="button" data-a="x" style="border:0;background:none;font-size:18px;cursor:pointer;color:#1d2939">✕</button></div>'
+      + '<div style="padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input data-r type="text" placeholder="Rechercher un nom ou un matricule…" style="flex:1;min-width:180px;padding:7px 9px;border:1px solid #98a2b3;border-radius:6px;font-size:14px">'
+      + '<button type="button" data-a="tout" style="' + bs + '">Tout cocher</button><button type="button" data-a="rien" style="' + bs + '">Tout décocher</button></div>'
+      + '<div data-l style="overflow:auto;padding:0 16px;flex:1;min-height:120px"></div>'
+      + '<div style="padding:12px 16px;border-top:1px solid #e4e7ec;display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><span data-n></span>'
+      + '<span><button type="button" data-a="non" style="' + bs + '">Annuler</button> <button type="button" data-a="sup" style="padding:7px 12px;border:0;border-radius:6px;background:#B42318;color:#fff;cursor:pointer;font-size:14px">Supprimer la sélection</button></span></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    var zl = box.querySelector('[data-l]'), zr = box.querySelector('[data-r]'), zn = box.querySelector('[data-n]');
+    function visibles() {
+      var q = (zr.value || '').toLowerCase();
+      return tous.filter(function (p) { return !q || (p.nom || '').toLowerCase().indexOf(q) >= 0 || String(p.matricule || '').toLowerCase().indexOf(q) >= 0; });
+    }
+    function compter() { var n = Object.keys(coches).length; zn.textContent = n + ' sélectionné(s) sur ' + tous.length; }
+    function dessiner() {
+      zl.innerHTML = visibles().map(function (p) {
+        var k = String(p.id);
+        return '<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f2f4f7;cursor:pointer"><input type="checkbox" data-id="' + echapper(k) + '"' + (coches[k] ? ' checked' : '') + '> <span><b>' + echapper(p.nom || '') + '</b> <small style="color:#667085">' + echapper(p.matricule || '') + ' · ' + echapper(p.grade || '') + ' · ' + echapper(nomEcole(p.ecoleId) || '') + '</small></span></label>';
+      }).join('') || '<p style="color:#667085">Aucun résultat.</p>';
+      compter();
+    }
+    zl.addEventListener('change', function (e) { var i = e.target; if (!i || !i.getAttribute('data-id')) return; var k = i.getAttribute('data-id'); if (i.checked) coches[k] = 1; else delete coches[k]; compter(); });
+    zr.addEventListener('input', dessiner);
+    var fermer = function () { ov.remove(); };
+    box.addEventListener('click', function (e) {
+      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      if (a === 'x' || a === 'non') fermer();
+      else if (a === 'tout') { visibles().forEach(function (p) { coches[String(p.id)] = 1; }); dessiner(); }
+      else if (a === 'rien') { visibles().forEach(function (p) { delete coches[String(p.id)]; }); dessiner(); }
+      else if (a === 'sup') {
+        var n = Object.keys(coches).length;
+        if (!n) { alert('Cochez au moins un enseignant.'); return; }
+        if (!confirm('Supprimer définitivement ' + n + ' enseignant(s) ?')) return;
+        data.personnel = data.personnel.filter(function (p) { return !coches[String(p.id)]; });
+        saveData(); renderPersonnel(); fermer();
+      }
+    });
+    dessiner();
+  }
+
   function deletePersonnel(id) {
     if (!confirm('Supprimer cet agent ?')) return;
     data.personnel = data.personnel.filter(x => x.id != id);
