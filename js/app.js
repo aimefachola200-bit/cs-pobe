@@ -4520,6 +4520,56 @@
     enregistrer('apprenants', Object.fromEntries(new FormData(ev.target)), id, renderApprenants);
   }
 
+  /* ---------------- Scanner / import d'une liste d'apprenants (2990) ---------------- */
+  function normaliserSexeScan(v) {
+    var s = String(v || '').trim().toLowerCase();
+    if (/^(f|fille|feminin|féminin)/.test(s)) return 'F';
+    if (/^(g|m|garcon|garçon|masculin)/.test(s)) return 'G';
+    return '';
+  }
+  function normaliserDateScan(v) {
+    var s = String(v || '').trim(), m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
+    if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  }
+  function scannerApprenants() {
+    if (!window.ScanDoc) { alert('Le scanner n’est pas encore chargé : actualisez la page.'); return; }
+    var fe = document.getElementById('filterEcoleApp'), fc = document.getElementById('filterCoursApp');
+    var ecoleId = fe ? fe.value : '', cours = fc ? fc.value : '';
+    if (!ecoleId || !cours) { alert('Choisissez d’abord l’école et le cours dans les filtres au-dessus de la liste : les noms importés seront rattachés à cette classe.'); return; }
+    window.ScanDoc.ouvrir({
+      titre: 'Scanner une liste — ' + nomEcole(ecoleId) + ' — ' + cours,
+      colonnes: ['Nom', 'Prénoms', 'Sexe (G/F)', 'Date de naissance', 'Matricule'],
+      libelleImport: 'Importer dans ' + cours,
+      onImporter: function (lignes) {
+        var ajoutes = 0, doublons = 0;
+        lignes.forEach(function (l) {
+          var nom = String(l['Nom'] || '').trim(); if (!nom) return;
+          var pre = String(l['Prénoms'] || '').trim();
+          var existe = data.apprenants.some(function (a2) {
+            return a2.ecoleId == ecoleId && a2.cours === cours && String(a2.nom || '').toLowerCase() === nom.toLowerCase() && String(a2.prenoms || '').toLowerCase() === pre.toLowerCase();
+          });
+          if (existe) { doublons++; return; }
+          data.apprenants.push({ id: uid(), nom: nom.toUpperCase(), prenoms: pre, sexe: normaliserSexeScan(l['Sexe (G/F)']),
+            dateNaiss: normaliserDateScan(l['Date de naissance']), matricule: String(l['Matricule'] || '').trim(),
+            ecoleId: ecoleId, cours: cours, redoublant: 'Non' });
+          ajoutes++;
+        });
+        saveData(); renderApprenants();
+        alert(ajoutes + ' apprenant(s) importé(s)' + (doublons ? ', ' + doublons + ' déjà présent(s) ignoré(s)' : '') + '. Complétez les autres rubriques depuis la fiche de chaque apprenant.');
+      }
+    });
+  }
+  function ajouterBoutonScanApprenants() {
+    if (document.getElementById('btnScanApp')) return;
+    var r = document.getElementById('searchApprenant'); if (!r || !r.parentNode) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'btnScanApp'; b.className = 'btn btn-primary btn-sm';
+    b.textContent = '📷 Scanner / importer une liste'; b.style.marginLeft = '8px';
+    b.onclick = scannerApprenants; r.parentNode.insertBefore(b, r.nextSibling);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ajouterBoutonScanApprenants); else setTimeout(ajouterBoutonScanApprenants, 0);
+  setTimeout(ajouterBoutonScanApprenants, 1500);
+
   function supprimerApprenant(id) {
     if (!confirm('Retirer cet apprenant ?')) return;
     data.apprenants = data.apprenants.filter(x => x.id != id);
