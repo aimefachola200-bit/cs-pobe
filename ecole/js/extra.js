@@ -95,7 +95,9 @@
     const k = Math.min(1, 1280 / Math.max(w, hh)), W = Math.round(w * k), H = Math.round(hh * k);
     const c = h('canvas', { width: W, height: H }), g = c.getContext('2d');
     if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
-    draw(g, W, H); return c.toDataURL('image/jpeg', 0.78);
+    draw(g, W, H);
+    if (window.FondPhoto) FondPhoto.appliquer(c);
+    return c.toDataURL('image/jpeg', 0.78);
   }
   function pickImages(capture) {
     return new Promise((res) => {
@@ -136,7 +138,7 @@
         h('button', { class: 'btn btn-info', onclick: async () => { facing = facing === 'user' ? 'environment' : 'user'; appareil = choisirCamera(await camerasVideo(), facing, appareil) || ''; start(); } }, '\uE058 Avant ⇄ Arrière'),
         h('button', { class: 'btn btn-primary cam-snap', onclick: snap }, '\uE03C Prendre la photo'),
         h('button', { class: 'btn btn-warning', onclick: async () => { for (const p of await pickImages(facing)) { count++; await onCapture(p.data, p.facing); } } }, '\uE045 Photo native'),
-        h('button', { class: 'btn', onclick: async () => { for (const p of await pickImages()) { count++; shots.append(h('img', { src: p.data, alt: '' })); await onCapture(p.data, 'galerie'); } } }, '\uE046 Galerie')),
+        h('button', { class: 'btn', onclick: async () => { for (const p of await pickImages()) { count++; shots.append(h('img', { src: p.data, alt: '' })); await onCapture(p.data, 'galerie'); } } }, '\uE046 Galerie'), ...(window.FondPhoto ? [FondPhoto.element()] : [])),
       shots));
     document.body.append(ov); start();
   }

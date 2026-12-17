@@ -4476,6 +4476,7 @@
       c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
       const g = c.getContext('2d'); if (face === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
       g.drawImage(v, 0, 0, c.width, c.height);
+      if (window.FondPhoto) FondPhoto.appliquer(c);
       appliquerPhotoForm(c.toDataURL('image/jpeg', 0.78)); fermer();
     };
     fond.querySelector('#camFlip').onclick = () => { face = face === 'user' ? 'environment' : 'user'; demarrer(); };
@@ -4483,7 +4484,7 @@
     demarrer();
   };
   const BOUTONS_PHOTO = '<div class="mt-15"><button type="button" class="btn btn-primary" onclick="prendrePhoto()">Prendre la photo (caméra)</button> '
-    + '<button type="button" class="btn btn-danger" onclick="retirerPhoto()">Retirer</button></div>';
+    + '<button type="button" class="btn btn-danger" onclick="retirerPhoto()">Retirer</button> ' + (window.FondPhoto ? FondPhoto.select() : '') + '</div>';
 
   function chargerPhoto(input) {
     const fichier = input.files && input.files[0];
@@ -4498,6 +4499,7 @@
         toile.width = Math.round(img.width * ratio);
         toile.height = Math.round(img.height * ratio);
         toile.getContext('2d').drawImage(img, 0, 0, toile.width, toile.height);
+        if (window.FondPhoto) FondPhoto.appliquer(toile);
         const url = toile.toDataURL('image/jpeg', 0.78);
         const champCache = document.querySelector('#modalBody [name=photo]');
         if (champCache) champCache.value = url;
