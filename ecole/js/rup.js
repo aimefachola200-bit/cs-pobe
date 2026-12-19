@@ -16,7 +16,7 @@
   const fr = (a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' });
   const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : null);
   const fpct = (v) => (v === null || v === undefined ? '—' : String(v).replace('.', ',') + ' %');
-  const etat = { up: '', onglet: 'membres', annee: '' };
+  const etat = { up: '', onglet: 'membres', annee: '', per: '', cours: '' };
 
   const modeEcole = () => !!(global.Config && global.Config.estEcole && global.Config.estEcole());
   const actif = (p) => (global.Carriere && global.Carriere.estActif ? global.Carriere.estActif(p) : true);
@@ -87,7 +87,7 @@
     if (modeEcole()) { const e = A().ecoleDuPoste && A().ecoleDuPoste(); if (e && e.unite_ped) etat.up = e.unite_ped; }
     if (!etat.up || ups.indexOf(etat.up) < 0) etat.up = ups[0] || '';
     const u = ficheUP(etat.up), st = etat.up ? stats(etat.up) : null;
-    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation']];
+    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations']];
     let h = '<div class="page-header"><h2>Espace du RUP — unité pédagogique</h2></div>';
     h += '<div class="card"><div class="form-row">'
       + '<div class="form-group"><label>Unité pédagogique</label><select onchange="Rup.choisirUP(this.value)"' + (modeEcole() ? ' disabled' : '') + '>'
@@ -105,6 +105,7 @@
     if (etat.onglet === 'membres') return vueMembres(st);
     if (etat.onglet === 'seances') return vueSeances(st);
     if (etat.onglet === 'emargement') return vueEmargement(st);
+    if (etat.onglet === 'syntheses') return vueSyntheses();
     return vueParticipation(st);
   }
 
@@ -144,6 +145,107 @@
         .map(k => '<div class="card" style="min-width:150px"><div>' + k[0] + '</div><b style="font-size:22px">' + k[1] + '</b></div>').join('') + '</div>'
       + '<div class="actions"><button class="btn btn-primary" onclick="Rup.imprimerParticipation()">\uE008 Bilan de participation (imprimer)</button></div>'
       + (st.M.length ? tableMembres(st.parMembre, true) : '<p>Aucun membre.</p>');
+  }
+
+
+  /* ------------------------------------------------------------------ synthèses des évaluations de l'UP (canevas CS / DDEMP) */
+  const FAM = { comm_orale: 'francais', dictee: 'francais', expression_ecrite: 'francais', comprehension: 'francais', maths: 'maths' };
+  const periodes = () => (global.Evaluations ? global.Evaluations.PERIODES : []);
+  const cleP = (p) => p.type + '-' + p.numero;
+  const sx = (a) => (a.sexe === 'F' ? 'F' : 'G');
+  const tri = () => ({ G: 0, F: 0, T: 0 });
+  const add = (o, a) => { o[sx(a)]++; o.T++; };
+  const tx = (n, d) => (d ? Math.round(1000 * n / d) / 10 : null);
+  const T3 = (o) => ({ G: tx(o.a.G, o.c.G), F: tx(o.a.F, o.c.F), T: tx(o.a.T, o.c.T) });
+
+  /** Calcule la synthèse de l'UP pour une période (« SOMMATIVE-1 »…) et un cours (« » = tous), à partir des notes des apprenants. */
+  function calculSynthese(up, cle, cours) {
+    const EV = global.Evaluations, ecoles = ecolesDe(up).map(e => e.id);
+    const appr = (D().apprenants || []).filter(a => ecoles.indexOf(a.ecoleId) >= 0 && (!cours || a.cours === cours));
+    const notes = {}; (D().notes || []).filter(n => n.periode === cle && n.annee === annee()).forEach(n => { notes[n.apprenantId] = n; });
+    const parMat = EV.MATIERES.map(m => {
+      const ins = tri(), comp = tri(), att = tri();
+      appr.forEach(a => {
+        add(ins, a); const f = notes[a.id]; if (!f) return;
+        const v = parseFloat(String(f[m.cle] === undefined ? '' : f[m.cle]).replace(',', '.'));
+        if (isNaN(v)) return;
+        add(comp, a); if (v >= EV.SEUIL_MATIERE) add(att, a);
+      });
+      const part = { G: comp.G - att.G, F: comp.F - att.F, T: comp.T - att.T }, taux = T3({ a: att, c: comp });
+      return { cle: m.cle, lib: m.libelle, abr: m.abrege, ins, comp, part, att, taux, fam: FAM[m.cle] || '', renforcer: comp.T > 0 && taux.T < 50 };
+    }).filter(r => r.comp.T > 0);
+    const parCours = EV.COURS.map(c => {
+      const ins = tri(), comp = tri(), att = tri();
+      (D().apprenants || []).filter(a => ecoles.indexOf(a.ecoleId) >= 0 && a.cours === c).forEach(a => {
+        add(ins, a); const f = notes[a.id]; if (!f) return;
+        const r = EV.resultat(f); if (!r.aCompose) return; add(comp, a); if (r.admis) add(att, a);
+      });
+      return { cours: c, ins, comp, att, taux: T3({ a: att, c: comp }) };
+    });
+    const tot = { cours: 'TOTAL', ins: tri(), comp: tri(), att: tri() };
+    parCours.forEach(r => ['G', 'F', 'T'].forEach(k => { tot.ins[k] += r.ins[k]; tot.comp[k] += r.comp[k]; tot.att[k] += r.att[k]; })); tot.taux = T3({ a: tot.att, c: tot.comp });
+    return { parMat, parCours, tot, nb: appr.length };
+  }
+
+  /** Analyse et actions envisagées, remplies selon les performances (modifiables ensuite). */
+  function analyseAuto(sy) {
+    const out = { analyse: [], actions: [] };
+    const m = sy.parMat.filter(r => r.taux.T !== null);
+    if (!m.length) return { analyse: 'Aucune note saisie pour cette évaluation dans les écoles de l’UP.', actions: '' };
+    const g = sy.tot.taux, bas = m.slice().sort((a, b) => a.taux.T - b.taux.T), haut = bas[bas.length - 1], faible = bas[0];
+    if (g.T !== null) out.analyse.push('Taux global de réussite : ' + fpct(g.T) + ' (garçons ' + fpct(g.G) + ', filles ' + fpct(g.F) + ').');
+    out.analyse.push('Discipline la mieux réussie : ' + haut.lib + ' (' + fpct(haut.taux.T) + ') ; la plus faible : ' + faible.lib + ' (' + fpct(faible.taux.T) + ').');
+    m.filter(r => r.renforcer).forEach(r => out.actions.push('Renforcer les capacités des apprenants en ' + r.lib + ' (' + fpct(r.taux.T) + ') : remédiation, exercices d’entraînement et suivi des élèves en difficulté.'));
+    const cons = m.filter(r => !r.renforcer && r.taux.T < 60);
+    if (cons.length) out.actions.push('Consolider les acquis en ' + cons.map(r => r.lib + ' (' + fpct(r.taux.T) + ')').join(', ') + '.');
+    m.filter(r => r.taux.G !== null && r.taux.F !== null && Math.abs(r.taux.G - r.taux.F) >= 10).forEach(r => {
+      const bas_ = r.taux.F < r.taux.G ? 'filles' : 'garçons';
+      out.analyse.push('Écart entre les sexes en ' + r.lib + ' : garçons ' + fpct(r.taux.G) + ', filles ' + fpct(r.taux.F) + '.');
+      out.actions.push('Réduire l’écart de réussite en ' + r.lib + ' : encourager les ' + bas_ + ' et varier les méthodes.');
+    });
+    return { analyse: out.analyse.join('\n'), actions: out.actions.join('\n') };
+  }
+  const cleSynth = () => 'rupSynth|' + etat.up + '|' + annee() + '|' + (etat.per || '') + '|' + (etat.cours || '');
+  function lireSynth() { return ((D().reglages || []).filter(r => r.id === cleSynth())[0] || {}).valeur || null; }
+
+  function vueSyntheses() {
+    const P = periodes(); if (!P.length) return '<p>Module des évaluations indisponible : rechargez l’application.</p>';
+    if (!etat.per) etat.per = cleP(P.filter(p => p.type === 'SOMMATIVE')[0] || P[0]);
+    const sy = calculSynthese(etat.up, etat.per, etat.cours), auto = analyseAuto(sy), sv = lireSynth() || {};
+    const opt = (v, l, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(l) + '</option>';
+    return '<p class="ped-aide">Les tableaux se remplissent seuls à partir des notes saisies dans les écoles de l’UP. « À renforcer », l’analyse et les actions sont proposés selon les résultats : vous pouvez les modifier.</p>'
+      + '<div class="form-row"><div class="form-group"><label>Évaluation</label><select onchange="Rup.choisirPer(this.value)">' + P.map(p => opt(cleP(p), global.Evaluations.libellePeriode(p), cleP(p) === etat.per)).join('') + '</select></div>'
+      + '<div class="form-group"><label>Cours</label><select onchange="Rup.choisirCours(this.value)">' + opt('', 'Tous les cours', !etat.cours) + global.Evaluations.COURS.map(c => opt(c, c, c === etat.cours)).join('') + '</select></div></div>'
+      + (sy.nb ? tableSynth(sy)
+        + '<div class="form-group"><label>Analyse (modifiable)</label><textarea id="rup-an" rows="4">' + esc(sv.analyse !== undefined ? sv.analyse : auto.analyse) + '</textarea></div>'
+        + '<div class="form-group"><label>Actions envisagées (modifiable)</label><textarea id="rup-ac" rows="4">' + esc(sv.actions !== undefined ? sv.actions : auto.actions) + '</textarea></div>'
+        + '<div class="actions"><button class="btn btn-primary" onclick="Rup.enregistrerSynth()">Enregistrer</button> <button class="btn btn-secondary" onclick="Rup.resetSynth()">Régénérer l’analyse</button> <button class="btn btn-secondary" onclick="Rup.imprimerSynth()">\uE008 Imprimer le canevas</button></div>'
+        : '<p>Aucun apprenant enregistré dans les écoles de cette UP.</p>');
+  }
+  const g3 = (o) => '<td>' + o.G + '</td><td>' + o.F + '</td><td>' + o.T + '</td>';
+  const p3 = (o) => '<td>' + fpct(o.G) + '</td><td>' + fpct(o.F) + '</td><td>' + fpct(o.T) + '</td>';
+  function tableSynth(sy) {
+    return '<h4>Résultats par épreuve</h4><div style="overflow:auto"><table class="liste-classe"><thead><tr><th rowspan="2">Épreuves</th><th colspan="3">Inscrits</th><th colspan="3">Ont composé</th><th colspan="3">Maîtrise partielle / seuil non atteint</th><th colspan="3">Seuil atteint</th><th colspan="3">% de réussite</th><th colspan="2">À renforcer</th></tr>'
+      + '<tr>' + '<th>G</th><th>F</th><th>T</th>'.repeat(5) + '<th>Maths</th><th>Français</th></tr></thead><tbody>'
+      + sy.parMat.map(r => '<tr><td>' + esc(r.lib) + '</td>' + g3(r.ins) + g3(r.comp) + g3(r.part) + g3(r.att) + p3(r.taux) + '<td>' + (r.renforcer && r.fam === 'maths' ? 'X' : '') + '</td><td>' + (r.renforcer && r.fam === 'francais' ? 'X' : '') + '</td></tr>').join('')
+      + '</tbody></table></div><h4>Résultats globaux par cours</h4><div style="overflow:auto"><table class="liste-classe"><thead><tr><th rowspan="2">Cours</th><th colspan="3">Inscrits</th><th colspan="3">Ont composé</th><th colspan="3">Ont atteint le seuil</th><th colspan="3">% de réussite</th></tr><tr>' + '<th>G</th><th>F</th><th>T</th>'.repeat(4) + '</tr></thead><tbody>'
+      + sy.parCours.concat([sy.tot]).map(r => '<tr' + (r.cours === 'TOTAL' ? ' style="font-weight:700"' : '') + '><td>' + r.cours + '</td>' + g3(r.ins) + g3(r.comp) + g3(r.att) + p3(r.taux) + '</tr>').join('') + '</tbody></table></div>';
+  }
+  function majSynth(reinit) {
+    const sy = calculSynthese(etat.up, etat.per, etat.cours), auto = analyseAuto(sy);
+    D().reglages = D().reglages || []; const k = cleSynth();
+    D().reglages = D().reglages.filter(r => r.id !== k);
+    if (!reinit) D().reglages.push({ id: k, valeur: { analyse: (document.getElementById('rup-an') || {}).value, actions: (document.getElementById('rup-ac') || {}).value } });
+    A().saveData(); page(); return auto;
+  }
+  function imprimerSynth() {
+    const sy = calculSynthese(etat.up, etat.per, etat.cours), auto = analyseAuto(sy), sv = lireSynth() || {}, u = ficheUP(etat.up);
+    const lib = global.Evaluations.libellePeriode(periodes().filter(p => cleP(p) === etat.per)[0] || periodes()[0]);
+    const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
+    imprimer('Synthèse — ' + etat.up,
+      '<h3 style="text-align:center;color:#006633">SYNTHÈSE DE L’ÉVALUATION — ' + esc(lib) + '</h3><p style="text-align:center">Unité pédagogique « ' + esc(etat.up) + ' » — Cours : ' + esc(etat.cours || 'tous') + ' — Année scolaire ' + esc(annee()) + '</p>'
+      + tableSynth(sy) + '<h4>Analyse</h4><p>' + nl(sv.analyse !== undefined ? sv.analyse : auto.analyse) + '</p><h4>Actions envisagées</h4><p>' + nl(sv.actions !== undefined ? sv.actions : auto.actions) + '</p>'
+      + '<p style="margin-top:24px;text-align:right">Le RUP : ' + esc(u.rup || '') + '</p>');
   }
 
   /* ------------------------------------------------------------------ formulaires et actions */
@@ -280,5 +382,6 @@
   global.Extra.pages.rup = page;
   global.Rup = { page, stats, membres, choisirUP: (n) => { etat.up = n; page(); }, onglet: (o) => { etat.onglet = o; page(); },
     formSeance, enregistrerSeance, supprimerSeance, imprimerMembres, imprimerEmargement, imprimerParticipation,
+    choisirPer: (v) => { etat.per = v; page(); }, choisirCours: (v) => { etat.cours = v; page(); }, enregistrerSynth: () => { majSynth(false); }, resetSynth: () => { majSynth(true); }, imprimerSynth, calculSynthese, analyseAuto,
     emarger, majLigne, majObs, retirer, ajouter, signer, signerRup, enregistrerFeuille };
 })(window);
