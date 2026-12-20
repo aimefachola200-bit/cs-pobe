@@ -89,7 +89,7 @@
     if (etat.up === '*' && !modeEcole()) { el.innerHTML = enTeteChoix(ups) + ensemble(ups); return; }
     if (etat.up === '*') etat.up = ups[0] || '';
     const u = ficheUP(etat.up), st = etat.up ? stats(etat.up) : null;
-    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations']];
+    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations'], ['epreuves', 'Épreuves de l’UP']];
     let h = '<div class="page-header"><h2>Espace du RUP — unité pédagogique</h2></div>';
     h += '<div class="card"><div class="form-row">'
       + '<div class="form-group"><label>Unité pédagogique</label><select onchange="Rup.choisirUP(this.value)"' + (modeEcole() ? ' disabled' : '') + '>'
@@ -122,6 +122,7 @@
     if (etat.onglet === 'seances') return vueSeances(st);
     if (etat.onglet === 'emargement') return vueEmargement(st);
     if (etat.onglet === 'syntheses') return vueSyntheses();
+    if (etat.onglet === 'epreuves') return vueEpreuves();
     return vueParticipation(st);
   }
 
@@ -394,10 +395,95 @@
       + '<h4>Participation de chaque enseignant</h4>' + tableMembres(st.parMembre, true));
   }
 
+  /* ------------------------------------------------------------------ épreuves de l'UP (format APC de « Pédagogie ») */
+  const EP_TYPES = [['mensuelle', 'Évaluations mensuelles'], ['trimestrielle', 'Évaluations sommatives trimestrielles'], ['passage', 'Évaluation de passage'],
+    ['cep_blanc', 'Examens blancs du CEP'], ['diagnostique', 'Évaluation diagnostique'], ['revision', 'Révisions générales'], ['passage_blanc', 'Examens de passage blancs']];
+  const EP_STATUTS = [['proposee', 'Proposée'], ['retenue', 'Retenue par l’UP'], ['ecartee', 'Écartée']];
+  const EP = { cache: {}, vue: [] };
+  etat.epCours = 'CM2'; etat.epType = 'mensuelle'; etat.epPer = '';
+  const epCle = () => 'rupEp|' + etat.up + '|' + annee();
+  function lireEp() { return ((D().reglages || []).filter(r => r.id === epCle())[0] || {}).valeur || {}; }
+  async function chargerEp(cours) {
+    if (EP.cache[cours]) return EP.cache[cours];
+    try {
+      const ix = await (await fetch('data/pedagogie/index.json')).json();
+      const d = await (await fetch('data/pedagogie/' + cours + '.json?v=' + ix.version)).json();
+      EP.cache[cours] = d.epreuves || [];
+    } catch (e) { EP.cache[cours] = null; }
+    return EP.cache[cours];
+  }
+  function vueEpreuves() {
+    setTimeout(rendreEp, 0);
+    return '<h3>Épreuves de l’unité pédagogique</h3><p class="aide">Épreuves au format APC (sujet, corrigé, grille), générées d’après la planification annuelle : mensuelles, sommatives, fin d’année (passage) et examens blancs. L’UP retient ou écarte chaque épreuve et fixe la date ; l’épreuve se modifie dans « Pédagogie ».</p><div id="rup-ep">Chargement des épreuves…</div>';
+  }
+  async function rendreEp() {
+    const el = document.getElementById('rup-ep'); if (!el) return;
+    const liste = await chargerEp(etat.epCours);
+    if (!liste) { el.innerHTML = '<p>Épreuves indisponibles : ouvrez « Pédagogie » une fois en ligne pour les charger.</p>'; return; }
+    const types = EP_TYPES.filter(t => liste.some(e => e.type === t[0]));
+    if (!types.some(t => t[0] === etat.epType)) etat.epType = (types[0] || [''])[0];
+    const pers = []; liste.filter(e => e.type === etat.epType).forEach(e => { if (!pers.some(p => p[0] === e.periode)) pers.push([e.periode, e.periode_lib]); });
+    if (!pers.some(p => p[0] === etat.epPer)) etat.epPer = (pers[0] || [''])[0];
+    const sauve = lireEp();
+    const lignes = liste.filter(e => e.periode === etat.epPer).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+    EP.vue = lignes;
+    const opt = (l, v) => l.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
+    el.innerHTML = '<div class="form-row"><div class="form-group"><label>Cours</label><select onchange="Rup.epChoix(\'c\',this.value)">' + opt(['CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'].map(c => [c, c]), etat.epCours) + '</select></div>'
+      + '<div class="form-group"><label>Type d’évaluation</label><select onchange="Rup.epChoix(\'t\',this.value)">' + opt(types, etat.epType) + '</select></div>'
+      + '<div class="form-group"><label>Période</label><select onchange="Rup.epChoix(\'p\',this.value)">' + opt(pers, etat.epPer) + '</select></div></div>'
+      + '<table class="liste-classe"><thead><tr><th>Épreuve</th><th>Durée</th><th>Choix de l’UP</th><th>Date prévue</th><th>Remarque</th></tr></thead><tbody>'
+      + lignes.map((e, i) => { const s = sauve[e.cle] || {}; return '<tr><td><b>' + esc(e.discipline) + '</b></td><td>' + esc(e.duree || '') + '</td>'
+        + '<td><select id="rup-ep-st-' + i + '">' + opt(EP_STATUTS, s.st || 'proposee') + '</select></td>'
+        + '<td><input type="date" id="rup-ep-dt-' + i + '" value="' + esc(s.date || '') + '"></td>'
+        + '<td><input id="rup-ep-rq-' + i + '" maxlength="300" value="' + esc(s.rq || '') + '"></td></tr>'; }).join('') + '</tbody></table>'
+      + '<p style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary" onclick="Rup.epEnregistrer()">Enregistrer les choix</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.epImprimerJeu(false)">Imprimer les sujets</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.epImprimerJeu(true)">Imprimer les corrigés</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.epOuvrir()">Ouvrir / modifier dans Pédagogie</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.epRecap()">Récapitulatif des épreuves retenues</button></p>';
+  }
+  function epChoix(k, v) { if (k === 'c') { etat.epCours = v; etat.epPer = ''; } else if (k === 't') { etat.epType = v; etat.epPer = ''; } else etat.epPer = v; rendreEp(); }
+  function epEnregistrer() {
+    const sauve = lireEp();
+    EP.vue.forEach((e, i) => {
+      const st = (document.getElementById('rup-ep-st-' + i) || {}).value || 'proposee', dt = (document.getElementById('rup-ep-dt-' + i) || {}).value || '', rq = (document.getElementById('rup-ep-rq-' + i) || {}).value || '';
+      if (st === 'proposee' && !dt && !rq) delete sauve[e.cle];
+      else sauve[e.cle] = { st, date: dt, rq: rq.slice(0, 300), cours: e.cours, lib: e.periode_lib + ' — ' + e.discipline };
+    });
+    D().reglages = D().reglages || []; const k = epCle();
+    D().reglages = D().reglages.filter(r => r.id !== k); D().reglages.push({ id: k, valeur: sauve });
+    A().saveData(); rendreEp();
+  }
+  async function epImprimerJeu(corrige) {
+    epEnregistrer();
+    const adapt = global.PedagogieCS && global.PedagogieCS.adaptateur;
+    if (!global.Pedagogie || !adapt || !(await global.Pedagogie.imprimerJeu(adapt(), etat.epCours, etat.epPer, corrige))) alert('Épreuves introuvables : ouvrez « Pédagogie » une fois connecté.');
+  }
+  function epOuvrir() {
+    epEnregistrer();
+    try {
+      localStorage.setItem('ped.onglet', 'epreuves');
+      let f = {}; try { f = JSON.parse(localStorage.getItem('ped.filtres') || '{}') || {}; } catch (e) { f = {}; }
+      f.cours = etat.epCours; f.coursManuel = 1; f.etype = etat.epType; f.eper = etat.epPer; localStorage.setItem('ped.filtres', JSON.stringify(f));
+    } catch (e) { /* stockage indisponible */ }
+    A().showPage('pedagogie', document.querySelector('.menu-item[data-page="pedagogie"]'));
+  }
+  function epRecap() {
+    epEnregistrer();
+    const s = lireEp(), u = ficheUP(etat.up), cs = Object.keys(s).filter(k => s[k].st === 'retenue').sort((a, b) => fr(a, b));
+    imprimer('Épreuves retenues — ' + etat.up,
+      '<h3 style="text-align:center;color:#006633">ÉPREUVES RETENUES PAR L’UNITÉ PÉDAGOGIQUE</h3><p style="text-align:center">UP « ' + esc(etat.up) + ' » — année scolaire ' + esc(annee()) + '</p>'
+      + '<table class="liste-classe" style="width:100%"><thead><tr><th>Cours</th><th>Évaluation — épreuve</th><th>Date prévue</th><th>Remarque</th></tr></thead><tbody>'
+      + (cs.length ? cs.map(k => '<tr><td>' + esc(s[k].cours || k.split('-')[0]) + '</td><td>' + esc(s[k].lib || k) + '</td><td>' + esc(s[k].date ? s[k].date.split('-').reverse().join('/') : '') + '</td><td>' + esc(s[k].rq || '') + '</td></tr>').join('')
+        : '<tr><td colspan="4">Aucune épreuve retenue.</td></tr>') + '</tbody></table>'
+      + '<p style="margin-top:24px;text-align:right">Le RUP : ' + esc(u.rup || '') + '</p>');
+  }
+
   global.Extra = global.Extra || { pages: {} };
   global.Extra.pages.rup = page;
   global.Rup = { page, stats, membres, choisirUP: (n) => { etat.up = n; page(); }, onglet: (o) => { etat.onglet = o; page(); },
     formSeance, enregistrerSeance, supprimerSeance, imprimerMembres, imprimerEmargement, imprimerParticipation,
     choisirPer: (v) => { etat.per = v; page(); }, choisirCours: (v) => { etat.cours = v; page(); }, enregistrerSynth: () => { majSynth(false); }, resetSynth: () => { majSynth(true); }, imprimerSynth, calculSynthese, analyseAuto,
+    epChoix, epEnregistrer, epImprimerJeu, epOuvrir, epRecap,
     emarger, majLigne, majObs, retirer, ajouter, signer, signerRup, enregistrerFeuille };
 })(window);
