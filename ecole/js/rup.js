@@ -89,7 +89,7 @@
     if (etat.up === '*' && !modeEcole()) { el.innerHTML = enTeteChoix(ups) + ensemble(ups); return; }
     if (etat.up === '*') etat.up = ups[0] || '';
     const u = ficheUP(etat.up), st = etat.up ? stats(etat.up) : null;
-    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations'], ['epreuves', 'Épreuves de l’UP']];
+    const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations'], ['epreuves', 'Épreuves de l’UP'], ['bilan', 'Bilan et perspectives']];
     let h = '<div class="page-header"><h2>Espace du RUP — unité pédagogique</h2></div>';
     h += '<div class="card"><div class="form-row">'
       + '<div class="form-group"><label>Unité pédagogique</label><select onchange="Rup.choisirUP(this.value)"' + (modeEcole() ? ' disabled' : '') + '>'
@@ -122,6 +122,7 @@
     if (etat.onglet === 'seances') return vueSeances(st);
     if (etat.onglet === 'emargement') return vueEmargement(st);
     if (etat.onglet === 'syntheses') return vueSyntheses();
+    if (etat.onglet === 'bilan') return vueBilan();
     if (etat.onglet === 'epreuves') return vueEpreuves();
     return vueParticipation(st);
   }
@@ -479,11 +480,105 @@
       + '<p style="margin-top:24px;text-align:right">Le RUP : ' + esc(u.rup || '') + '</p>');
   }
 
+  /* ------------------------------------------------------------------ bilan de fin d'année et perspectives */
+  const SUGG = {
+    comm_orale: ['Communication orale : conduire la situation de départ et l’oral en classe', 'Jeux de rôles et dialogues pour faire parler tous les apprenants'],
+    comprehension: ['Compréhension de l’écrit : démarche d’une séquence de lecture', 'Questionnement d’un texte : items de compréhension, de langue et d’appréciation'],
+    expression_ecrite: ['Production d’écrits : de la phrase au texte, avec la grille critériée', 'Remédiation en expression écrite à partir des productions des apprenants'],
+    dictee: ['Dictée : préparation, correction collective et remédiation orthographique', 'Grammaire et orthographe en situation : accords et conjugaison'],
+    maths: ['Résolution de problèmes : démarche de la situation-problème', 'Calcul mental et numération : consolider les acquis de base', 'Géométrie et mesures : manipulation et construction de figures'],
+    est: ['Éducation scientifique et technologique : démarche d’investigation', 'Expérimentation avec le matériel local en EST'],
+    es: ['Éducation sociale : morale, civisme, histoire et géographie par la stratégie d’enquête', 'Évaluer en éducation sociale : situations et grilles'],
+    ea_vivant: ['Éducation artistique (arts vivants) : chant, danse et théâtre en classe'],
+    ea_plastique: ['Éducation artistique (arts plastiques) : dessin, couture et travaux manuels avec le matériel local'],
+    eps: ['EPS : déroulement d’une leçon (activités préparatoires, réalisation, retour au calme)'],
+    anglais: ['Anglais au primaire : comprendre et parler à partir de situations simples']
+  };
+  const nbr = (v) => { const x = parseInt(v, 10); return isFinite(x) && x > 0 ? x : 0; };
+  /** Taux de réussite cumulé par matière sur toutes les évaluations de l'année (les plus faibles d'abord). */
+  function aggMatieres(up) {
+    const agg = {};
+    periodes().forEach(p => { calculSynthese(up, cleP(p), '').parMat.forEach(r => { const a = agg[r.cle] || (agg[r.cle] = { cle: r.cle, lib: r.lib, att: 0, comp: 0 }); a.att += r.att.T; a.comp += r.comp.T; }); });
+    return Object.keys(agg).map(k => { const a = agg[k]; a.taux = tx(a.att, a.comp); return a; }).filter(a => a.comp > 0).sort((x, y) => x.taux - y.taux);
+  }
+  /** Suggestions de thèmes d'animation : matières dont le taux de réussite est inférieur à 60 % (au moins les trois plus faibles). */
+  function suggestions(up) {
+    const m = aggMatieres(up), faibles = m.filter(a => a.taux < 60), liste = faibles.length ? faibles : m.slice(0, 3);
+    const out = [];
+    liste.forEach(a => (SUGG[a.cle] || []).forEach(t => out.push({ cle: a.cle, lib: a.lib, taux: a.taux, theme: t })));
+    return out;
+  }
+  const kThemes = () => 'rupThemes|' + etat.up + '|' + annee();
+  const kFin = () => 'rupFin|' + etat.up + '|' + annee();
+  const lireReg = (k) => ((D().reglages || []).filter(r => r.id === k)[0] || {}).valeur;
+  const ecrireReg = (k, v) => { D().reglages = (D().reglages || []).filter(r => r.id !== k); D().reglages.push({ id: k, valeur: v }); A().saveData(); };
+  const anneeSuiv = () => { const m = /^(\d{4})-(\d{4})$/.exec(annee()); return m ? (+m[1] + 1) + '-' + (+m[2] + 1) : ''; };
+  const LIGNES_FIN = [['passage', 'Passage (évaluation sommative n° 3)'], ['blanc', 'Examen blanc du CEP'], ['cep', 'CEP (résultats de la session)']];
+  /** Valeurs par défaut : passage d'après les notes saisies, inscrits au CEP d'après les fiches CEP des écoles de l'UP. */
+  function finParDefaut() {
+    const o = { passage: {}, blanc: {}, cep: {} };
+    try {
+      const t = calculSynthese(etat.up, 'SOMMATIVE-3', '').tot;
+      o.passage = { iG: t.ins.G, iF: t.ins.F, pG: t.comp.G, pF: t.comp.F, aG: t.att.G, aF: t.att.F };
+    } catch (e) { /* notes indisponibles */ }
+    const ids = ecolesDe(etat.up).map(e => e.id), c = (D().cep || []).filter(x => ids.indexOf(x.ecoleId) >= 0);
+    if (c.length) o.cep = { iG: c.filter(x => x.sexe !== 'F').length, iF: c.filter(x => x.sexe === 'F').length };
+    return o;
+  }
+  const FIN_CH = ['iG', 'iF', 'pG', 'pF', 'aG', 'aF'];
+  function vueBilan() {
+    const sg = suggestions(etat.up), th = lireReg(kThemes()), fin = Object.assign(finParDefaut(), lireReg(kFin()) || {});
+    const textTh = th !== undefined ? th : sg.map(s => s.theme).filter((t, i, a) => a.indexOf(t) === i).join('\n');
+    let h = '<h3>Suggestions d’animations pédagogiques</h3><p class="aide">Remplies d’après les résultats de l’année : disciplines dont le taux de réussite est le plus faible.</p>';
+    h += sg.length ? '<table class="liste-classe"><thead><tr><th>Discipline</th><th>Réussite</th><th>Thème suggéré</th><th></th></tr></thead><tbody>'
+      + sg.map((s, i) => '<tr><td>' + esc(s.lib) + '</td><td>' + fpct(s.taux) + '</td><td>' + esc(s.theme) + '</td><td><button class="btn btn-secondary" onclick="Rup.bilanProgrammer(' + i + ')">Programmer</button></td></tr>').join('') + '</tbody></table>'
+      : '<p>Aucune note saisie dans les écoles de l’UP : les suggestions apparaîtront dès la saisie des évaluations.</p>';
+    h += '<h3>Thèmes d’animation pour l’année ' + esc(anneeSuiv()) + '</h3><p class="aide">Liste modifiable, proposée d’après les suggestions ; une ligne par thème.</p>'
+      + '<textarea id="rup-th" rows="6" style="width:100%">' + esc(textTh) + '</textarea>'
+      + '<p style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary" onclick="Rup.bilanThemes(\'save\')">Enregistrer les thèmes</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.bilanThemes(\'auto\')">Remplir d’après les suggestions</button>'
+      + '<button class="btn btn-secondary" onclick="Rup.bilanThemes(\'print\')">Imprimer</button></p>';
+    h += '<h3>Résultats de fin d’année</h3><p class="aide">Passage : calculé d’après les notes ; examen blanc et CEP : à saisir. Les pourcentages se calculent seuls.</p>'
+      + '<div style="overflow-x:auto"><table class="liste-classe"><thead><tr><th>Évaluation</th><th>Inscrits G</th><th>Inscrits F</th><th>Présentés G</th><th>Présentés F</th><th>Admis G</th><th>Admis F</th><th>Réussite G</th><th>Réussite F</th><th>Réussite</th></tr></thead><tbody>'
+      + LIGNES_FIN.map(([k, lib]) => { const v = fin[k] || {}, pG = nbr(v.pG), pF = nbr(v.pF), aG = nbr(v.aG), aF = nbr(v.aF);
+        return '<tr><td>' + esc(lib) + '</td>' + FIN_CH.map(c => '<td><input type="number" min="0" style="width:64px" id="rup-fin-' + k + '-' + c + '" value="' + (v[c] === undefined || v[c] === null ? '' : esc(v[c])) + '"></td>').join('')
+          + '<td>' + fpct(tx(aG, pG)) + '</td><td>' + fpct(tx(aF, pF)) + '</td><td><b>' + fpct(tx(aG + aF, pG + pF)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>'
+      + '<p style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary" onclick="Rup.bilanFin(\'save\')">Enregistrer les résultats</button><button class="btn btn-secondary" onclick="Rup.bilanFin(\'print\')">Imprimer le bilan</button></p>';
+    return h;
+  }
+  function bilanProgrammer(i) {
+    const s = suggestions(etat.up)[i]; if (!s) return;
+    D().rupSeances = D().rupSeances || [];
+    if (!D().rupSeances.some(x => x.up === etat.up && x.annee === annee() && x.theme === s.theme)) D().rupSeances.push({ id: A().uid(), up: etat.up, annee: annee(), date: '', type: 'Animation pédagogique', theme: s.theme, lieu: '', prevue: true, executee: false, observations: 'Suggérée d’après les résultats en ' + s.lib + ' (' + fpct(s.taux) + ').', presents: [] });
+    A().saveData(); alert('Thème programmé : retrouvez-le dans « Animation pédagogique » pour fixer la date.');
+  }
+  function bilanThemes(a) {
+    const el = document.getElementById('rup-th'); if (!el) return;
+    if (a === 'auto') { el.value = suggestions(etat.up).map(s => s.theme).filter((t, i, x) => x.indexOf(t) === i).join('\n'); return; }
+    ecrireReg(kThemes(), el.value);
+    if (a === 'print') { const u = ficheUP(etat.up);
+      imprimer('Thèmes — ' + etat.up, '<h3 style="text-align:center;color:#006633">THÈMES D’ANIMATION PÉDAGOGIQUE — ANNÉE ' + esc(anneeSuiv()) + '</h3><p style="text-align:center">Unité pédagogique « ' + esc(etat.up) + ' »</p><ol>'
+        + el.value.split('\n').filter(t => t.trim()).map(t => '<li>' + esc(t.trim()) + '</li>').join('') + '</ol><p style="margin-top:24px;text-align:right">Le RUP : ' + esc(u.rup || '') + '</p>'); }
+    else alert('Thèmes enregistrés.');
+  }
+  function bilanFin(a) {
+    const v = {}; LIGNES_FIN.forEach(([k]) => { v[k] = {}; FIN_CH.forEach(c => { const e = document.getElementById('rup-fin-' + k + '-' + c); if (e && e.value !== '') v[k][c] = nbr(e.value); }); });
+    ecrireReg(kFin(), v);
+    if (a !== 'print') { page(); return; }
+    const u = ficheUP(etat.up);
+    imprimer('Bilan de fin d’année — ' + etat.up, '<h3 style="text-align:center;color:#006633">BILAN DE FIN D’ANNÉE — RÉSULTATS</h3><p style="text-align:center">Unité pédagogique « ' + esc(etat.up) + ' » — année scolaire ' + esc(annee()) + '</p>'
+      + '<table class="liste-classe" style="width:100%"><thead><tr><th>Évaluation</th><th>Inscrits</th><th>Présentés</th><th>Admis</th><th>Réussite G</th><th>Réussite F</th><th>Réussite</th></tr></thead><tbody>'
+      + LIGNES_FIN.map(([k, lib]) => { const o = v[k] || {}, pG = nbr(o.pG), pF = nbr(o.pF), aG = nbr(o.aG), aF = nbr(o.aF);
+        return '<tr><td>' + esc(lib) + '</td><td>' + (nbr(o.iG) + nbr(o.iF)) + '</td><td>' + (pG + pF) + '</td><td>' + (aG + aF) + '</td><td>' + fpct(tx(aG, pG)) + '</td><td>' + fpct(tx(aF, pF)) + '</td><td><b>' + fpct(tx(aG + aF, pG + pF)) + '</b></td></tr>'; }).join('') + '</tbody></table>'
+      + '<p style="margin-top:24px;text-align:right">Le RUP : ' + esc(u.rup || '') + '</p>');
+  }
+
   global.Extra = global.Extra || { pages: {} };
   global.Extra.pages.rup = page;
   global.Rup = { page, stats, membres, choisirUP: (n) => { etat.up = n; page(); }, onglet: (o) => { etat.onglet = o; page(); },
     formSeance, enregistrerSeance, supprimerSeance, imprimerMembres, imprimerEmargement, imprimerParticipation,
     choisirPer: (v) => { etat.per = v; page(); }, choisirCours: (v) => { etat.cours = v; page(); }, enregistrerSynth: () => { majSynth(false); }, resetSynth: () => { majSynth(true); }, imprimerSynth, calculSynthese, analyseAuto,
     epChoix, epEnregistrer, epImprimerJeu, epOuvrir, epRecap,
+    bilanProgrammer, bilanThemes, bilanFin,
     emarger, majLigne, majObs, retirer, ajouter, signer, signerRup, enregistrerFeuille };
 })(window);
