@@ -85,12 +85,15 @@
     const el = document.getElementById('rup'); if (!el) return;
     const ups = listeUP();
     if (modeEcole()) { const e = A().ecoleDuPoste && A().ecoleDuPoste(); if (e && e.unite_ped) etat.up = e.unite_ped; }
-    if (!etat.up || ups.indexOf(etat.up) < 0) etat.up = ups[0] || '';
+    if (etat.up !== '*' && (!etat.up || ups.indexOf(etat.up) < 0)) etat.up = ups[0] || '';
+    if (etat.up === '*' && !modeEcole()) { el.innerHTML = enTeteChoix(ups) + ensemble(ups); return; }
+    if (etat.up === '*') etat.up = ups[0] || '';
     const u = ficheUP(etat.up), st = etat.up ? stats(etat.up) : null;
     const onglets = [['membres', 'Membres de l’UP'], ['seances', 'Animation pédagogique'], ['emargement', 'Émargement'], ['participation', 'Participation'], ['syntheses', 'Synthèses des évaluations']];
     let h = '<div class="page-header"><h2>Espace du RUP — unité pédagogique</h2></div>';
     h += '<div class="card"><div class="form-row">'
       + '<div class="form-group"><label>Unité pédagogique</label><select onchange="Rup.choisirUP(this.value)"' + (modeEcole() ? ' disabled' : '') + '>'
+      + (modeEcole() ? '' : '<option value="*">Toutes les unités pédagogiques (vue d’ensemble)</option>')
       + ups.map(n => '<option' + (n === etat.up ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>'
       + '<div class="form-group"><label>Année scolaire</label><input readonly value="' + esc(annee()) + '"></div></div>';
     if (!etat.up) { el.innerHTML = h + '<p>Aucune unité pédagogique enregistrée. Créez-les dans « Répertoires ».</p></div>'; return; }
@@ -101,6 +104,19 @@
     el.innerHTML = h;
   }
 
+  function enTeteChoix(ups) {
+    return '<div class="page-header"><h2>Espace du RUP — unité pédagogique</h2></div><div class="card"><div class="form-group"><label>Unité pédagogique</label><select onchange="Rup.choisirUP(this.value)"><option value="*" selected>Toutes les unités pédagogiques (vue d’ensemble)</option>'
+      + ups.map(n => '<option>' + esc(n) + '</option>').join('') + '</select></div></div>';
+  }
+  /** Vue d'ensemble : toutes les UP, leurs écoles, membres, activités et taux. */
+  function ensemble(ups) {
+    const l = ups.map(n => { const st = stats(n); return { n, ec: ecolesDe(n).length, m: st.M.length, p: st.prev, e: st.exec, te: st.tauxExec, tp: st.tauxPart }; });
+    const sans = (D().ecoles || []).filter(e => !e.unite_ped).length;
+    return '<div class="card"><h3>Toutes les unités pédagogiques — année ' + esc(annee()) + '</h3><p>' + ups.length + ' UP — ' + l.reduce((t, x) => t + x.ec, 0) + ' écoles rattachées — ' + l.reduce((t, x) => t + x.m, 0) + ' membres'
+      + (sans ? ' — ' + sans + ' école(s) sans UP' : '') + '</p><table class="liste-classe"><thead><tr><th>UP</th><th>Écoles</th><th>Membres</th><th>Prévues</th><th>Exécutées</th><th>Exécution</th><th>Participation</th><th></th></tr></thead><tbody>'
+      + l.map(x => '<tr><td>' + esc(x.n) + '</td><td>' + x.ec + '</td><td>' + x.m + '</td><td>' + x.p + '</td><td>' + x.e + '</td><td>' + fpct(x.te) + '</td><td>' + fpct(x.tp) + '</td><td><button class="btn btn-secondary" onclick="Rup.choisirUP(\'' + esc(x.n).replace(/'/g, "\\'") + '\')">Ouvrir</button></td></tr>').join('')
+      + '</tbody></table></div>';
+  }
   function corps(st) {
     if (etat.onglet === 'membres') return vueMembres(st);
     if (etat.onglet === 'seances') return vueSeances(st);
