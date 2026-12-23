@@ -12,7 +12,7 @@
     'presencesApprenants', 'presencesPersonnel', 'joursFeries', 'bilans', 'themesDone', 'whatsapp',
     'officielPerso',   // v2.0 : emplois du temps et planifications modifiés sur cet appareil
     'reglages',        // v2.3 : réglages et versions des données de référence appliquées
-    'ecolesInactives', 'rupSeances', 'centresCep', 'provCep'];  // v2.3.1 : écoles ne fonctionnant plus (avec leurs effectifs, locaux, mobilier) — hors des listes actives
+    'ecolesInactives', 'rupSeances', 'centresCep', 'provCep', 'statsCs'];  // v2.3.1 : écoles ne fonctionnant plus (avec leurs effectifs, locaux, mobilier) — hors des listes actives
   // v2.3 : réglages et versions des données de référence appliquées (zones, UP, effectifs officiels)
 
   let data = charger();

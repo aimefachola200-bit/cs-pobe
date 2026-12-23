@@ -10,6 +10,7 @@
 
   /* Les pages réservées à la circonscription. */
   const PAGES_CIRCONSCRIPTION = [
+    'statsCs',           // les statistiques de la circonscription
     'ecoles',            // la liste des 155 écoles
     'administratif',     // le personnel du bureau de la circonscription
     'analyses',          // les écarts et synthèses de la circonscription
@@ -44,5 +45,5 @@
 
   /* Version de l'application (affichée dans le menu ; lue aussi pour l'APK et l'installateur Windows). */
   global.Config = { MODE, estEcole, pageVisible, PAGES_CIRCONSCRIPTION, TITRES,
-    version: '3.9.27' };
+    version: '3.9.28' };
 })(window);
