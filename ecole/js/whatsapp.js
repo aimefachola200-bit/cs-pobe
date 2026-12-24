@@ -42,18 +42,50 @@
   const lisible = n => n ? '+229 ' + n.slice(3).replace(/(\d{2})(?=\d)/g, '$1 ') : '';
 
   /** Directeurs connus : un par école, avec leur numéro. */
-  function directeurs() {
+  function directeursBase() {
     const d = App().data, g = etat();
     return d.ecoles.slice().sort((a, b) => String(a.arrondissement || '').localeCompare(String(b.arrondissement || ''), 'fr')
       || String(a.nom || '').localeCompare(String(b.nom || ''), 'fr')).map(e => {
-      const agent = d.personnel.find(p => p.ecoleId == e.id && /direct/i.test(p.fonction || '') && p.telephone);
+      const agent = d.personnel.find(p => p.ecoleId == e.id && /direct/i.test(p.fonction || '') && !/adjoint/i.test(p.fonction || '') && p.telephone);
       const brut = e.contact_directeur || (agent && agent.telephone) || '';
       const num = normaliser(brut);
       const c = g.contacts[e.id] || {};
       return { e, nom: e.directeur || (agent && agent.nom) || '', brut, num, wa: c.wa !== false, envoye: c.envoye || '',
-        zone: e.zone_ped || e.arrondissement || '' };
+        zone: e.zone_ped || e.arrondissement || '', cle: String(e.id), role: 'Directeur' };
     });
   }
+
+  /** Directeurs adjoints : fiche du personnel dont la fonction contient « adjoint ». */
+  function adjoints() {
+    const d = App().data, g = etat();
+    return d.personnel.filter(p => /adjoint/i.test(p.fonction || '')).map(p => {
+      const e = d.ecoles.find(z => z.id == p.ecoleId);
+      if (!e) return null;
+      const brut = p.telephone || '', num = normaliser(brut), c = g.contacts['A' + p.id] || {};
+      return { e, nom: [p.nom, p.prenoms].filter(Boolean).join(' '), brut, num, wa: c.wa !== false, envoye: c.envoye || '',
+        zone: e.zone_ped || e.arrondissement || '', cle: 'A' + p.id, role: 'Adjoint', pers: p };
+    }).filter(Boolean);
+  }
+  function directeurs() {
+    const l = directeursBase();
+    if (etat().adj === false) return l;
+    const ordre = (x) => [String(x.e.arrondissement || ''), String(x.e.nom || ''), x.role === 'Adjoint' ? 1 : 0];
+    return l.concat(adjoints()).sort((a, b) => { const A = ordre(a), B = ordre(b); return A[0].localeCompare(B[0], 'fr') || A[1].localeCompare(B[1], 'fr') || A[2] - B[2]; });
+  }
+
+  /** Identité de l'expéditeur du lien « Écrire » : celle choisie dans la liste (chef de circonscription, CP de zone, service…). */
+  function signature() {
+    const g = etat(), ids = App().data.identite || [];
+    const i = ids.find(x => x.code === (g.qui || 'CCS')) || ids[0] || {};
+    return i.libelleSignature || i.nom || 'la Circonscription Scolaire de Pobè';
+  }
+  function lienDirect(x) {
+    return 'https://wa.me/' + x.num + '?text=' + encodeURIComponent('Bonjour ' + (x.nom || (x.role === 'Adjoint' ? 'Madame, Monsieur' : 'Monsieur/Madame le Directeur'))
+      + ' (' + (x.e.nom || '') + '), ici ' + signature() + '.');
+  }
+  function ecrire(id) { const x = directeurs().find(y => y.cle == id); if (x && x.num) global.open(lienDirect(x), '_blank', 'noopener'); }
+  function adj(oui) { etat().adj = !!oui; App().saveData(); rendu(); }
+  function qui(code) { etat().qui = code; App().saveData(); }
 
   function filtre() {
     const z = (document.getElementById('waZone') || {}).value || '';
@@ -100,12 +132,12 @@
     lireModele();
     const g = etat(), cle = JSON.stringify(g.modele);
     if (!g.serie || g.serie.cle !== cle) g.serie = { cle, faits: {} };
-    const x = filtre().find(y => y.num && y.wa && !g.serie.faits[y.e.id]);
+    const x = filtre().find(y => y.num && y.wa && !g.serie.faits[y.cle]);
     if (!x) { avis('Message envoyé à tous les directeurs retenus.'); return; }
     global.open('https://wa.me/' + x.num + '?text=' + encodeURIComponent(texteModele(x)), '_blank', 'noopener');
-    g.serie.faits[x.e.id] = new Date().toISOString();
+    g.serie.faits[x.cle] = new Date().toISOString();
     App().saveData();
-    const reste = filtre().filter(y => y.num && y.wa && !g.serie.faits[y.e.id]).length;
+    const reste = filtre().filter(y => y.num && y.wa && !g.serie.faits[y.cle]).length;
     avis('Ouvert pour ' + x.e.nom + '. Reste ' + reste + ' directeur(s) : touchez encore « Au suivant ».');
   }
   function blocMessages() {
@@ -128,7 +160,7 @@
     const g = etat(), tous = directeurs();
     const zones = [...new Set(tous.map(x => x.zone).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
     const valides = tous.filter(x => x.num), retenus = valides.filter(x => x.wa), invites = retenus.filter(x => x.envoye);
-    page.innerHTML = '<div class="page-title">\uE035 Groupe WhatsApp des directeurs</div>'
+    page.innerHTML = '<div class="page-title">\uE035 Groupe WhatsApp des directeurs et adjoints</div>'
       + '<div class="card wa-carte">'
       + '<div class="wa-chiffres"><div><b>' + tous.length + '</b><span>écoles</span></div><div><b>' + valides.length
       + '</b><span>numéros valides</span></div><div><b>' + retenus.length + '</b><span>avec WhatsApp</span></div><div><b>'
@@ -159,6 +191,8 @@
       + '<div class="xbar"><select id="waZone" onchange="WhatsApp.tableau()"><option value="">Toutes les zones / arrondissements</option>'
       + zones.map(z => '<option>' + esc(z) + '</option>').join('') + '</select>'
       + '<label class="petit"><input type="checkbox" id="waNonInvites" onchange="WhatsApp.tableau()"> seulement les non invités</label>'
+      + '<label class="petit"><input type="checkbox" id="waAdj" ' + (g.adj === false ? '' : 'checked') + ' onchange="WhatsApp.adj(this.checked)"> avec les directeurs adjoints</label>'
+      + '<label class="petit">Écrire en tant que <select id="waQui" onchange="WhatsApp.qui(this.value)">' + ((App().data.identite || []).map(i => '<option value="' + esc(i.code) + '"' + (i.code === (g.qui || 'CCS') ? ' selected' : '') + '>' + esc(i.nom || i.code) + '</option>').join('') || '<option value="CCS">Chef de la Circonscription Scolaire</option>') + '</select></label>'
       + '<button class="btn btn-sm btn-danger" onclick="WhatsApp.reinitialiser()">↺ Remettre les envois à zéro</button></div>'
       + '<div class="table-container"><div class="table-scroll"><table><thead><tr><th>WhatsApp</th><th>École</th><th>Directeur</th>'
       + '<th>Numéro</th><th>Invitation</th><th></th></tr></thead><tbody id="waTable"></tbody></table></div></div>';
@@ -170,14 +204,14 @@
     if (!t) return;
     t.innerHTML = filtre().map(x => '<tr' + (x.num ? '' : ' style="opacity:.65"') + '>'
       + '<td class="text-center"><input type="checkbox" ' + (x.wa ? 'checked' : '') + (x.num ? '' : ' disabled')
-      + ' title="Ce directeur a un compte WhatsApp" onchange="WhatsApp.basculer(\'' + x.e.id + '\', this.checked)"></td>'
+      + ' title="Ce directeur a un compte WhatsApp" onchange="WhatsApp.basculer(\'' + x.cle + '\', this.checked)"></td>'
       + '<td><b>' + esc(x.e.nom) + '</b><br><span class="petit muet">' + esc(x.zone) + '</span></td>'
-      + '<td>' + esc(x.nom || '—') + '</td>'
+      + '<td>' + esc(x.nom || '—') + (x.role === 'Adjoint' ? '<br><span class="petit muet">Directeur adjoint</span>' : '') + '</td>'
       + '<td><input style="min-width:150px" value="' + esc(x.num ? lisible(x.num) : x.brut) + '" placeholder="01 XX XX XX XX"'
-      + ' onchange="WhatsApp.numero(\'' + x.e.id + '\', this.value)">'
+      + ' onchange="WhatsApp.numero(\'' + x.cle + '\', this.value)">'
       + (x.brut && !x.num ? '<br><span class="badge badge-danger">numéro invalide</span>' : '') + '</td>'
       + '<td>' + (x.envoye ? '<span class="badge badge-success">envoyée le ' + esc(new Date(x.envoye).toLocaleDateString('fr-FR')) + '</span>' : '—') + '</td>'
-      + '<td>' + (x.num && x.wa ? '<button class="btn btn-success btn-sm" onclick="WhatsApp.inviter(\'' + x.e.id + '\')">\uE035</button>' : '') + '</td></tr>').join('')
+      + '<td>' + (x.num && x.wa ? '<button class="btn btn-info btn-sm" title="Ouvrir la conversation WhatsApp (lien automatique)" onclick="WhatsApp.ecrire(\'' + x.cle + '\')">Écrire</button> <button class="btn btn-success btn-sm" onclick="WhatsApp.inviter(\'' + x.cle + '\')">\uE035</button>' : '') + '</td></tr>').join('')
       || '<tr><td colspan="6" class="text-center">Aucune école</td></tr>';
   }
 
@@ -197,17 +231,16 @@
 
   function basculer(id, oui) { const g = etat(); g.contacts[id] = Object.assign({}, g.contacts[id], { wa: oui }); App().saveData(); rendu(); }
   function numero(id, valeur) {
-    const e = App().data.ecoles.find(x => x.id == id);
-    if (!e) return;
-    const n = normaliser(valeur);
-    e.contact_directeur = n ? lisible(n).replace('+229 ', '') : String(valeur || '').trim();
+    const n = normaliser(valeur), v = n ? lisible(n).replace('+229 ', '') : String(valeur || '').trim();
+    if (String(id)[0] === 'A') { const p = App().data.personnel.find(z => 'A' + z.id === String(id)); if (!p) return; p.telephone = v; }
+    else { const e = App().data.ecoles.find(x => x.id == id); if (!e) return; e.contact_directeur = v; }
     App().saveData(); rendu();
     if (valeur && !n) avis('Numéro non reconnu : 10 chiffres commençant par 01 (ex. 01 97 00 00 00).');
   }
 
   function inviter(id) {
     enregistrer(true);
-    const g = etat(), x = directeurs().find(y => y.e.id == id);
+    const g = etat(), x = directeurs().find(y => y.cle == id);
     if (!x || !x.num) return;
     if (!g.lien && !confirm('Aucun lien d’invitation n’est enregistré. Envoyer quand même le message ?')) return;
     global.open('https://wa.me/' + x.num + '?text=' + encodeURIComponent(message(x)), '_blank', 'noopener');
@@ -233,9 +266,9 @@
     if (!l.length) { avis('Aucun numéro valide : renseignez les numéros des directeurs.'); return; }
     const echV = s => String(s || '').replace(/([,;\\])/g, '\\$1');
     const txt = l.map(x => ['BEGIN:VCARD', 'VERSION:3.0',
-      'FN:' + echV(PREFIXE + ' ' + x.e.nom + (x.nom ? ' — ' + x.nom : '')),
+      'FN:' + echV(PREFIXE + (x.role === 'Adjoint' ? ' Adj' : '') + ' ' + x.e.nom + (x.nom ? ' — ' + x.nom : '')),
       'N:' + echV(x.e.nom) + ';' + echV(PREFIXE) + ';;;',
-      'ORG:' + echV('Circonscription Scolaire de Pobè'), 'TITLE:' + echV('Directeur — ' + x.e.nom),
+      'ORG:' + echV('Circonscription Scolaire de Pobè'), 'TITLE:' + echV((x.role === 'Adjoint' ? 'Directeur adjoint' : 'Directeur') + ' — ' + x.e.nom),
       'TEL;TYPE=CELL:+' + x.num, 'CATEGORIES:' + echV(etat().nom || 'Directeurs CS Pobè'), 'END:VCARD'].join('\r\n')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([txt + '\r\n'], { type: 'text/vcard' }));
@@ -260,7 +293,7 @@
   }
 
   global.WhatsApp = { rendu, tableau, enregistrer, basculer, numero, inviter, suivant, reinitialiser, vcf, copier, partager, normaliser,
-    lireModele, messageAuGroupe, messageSuivant, MODELES, texteModele };
+    lireModele, ecrire, adj, qui, messageAuGroupe, messageSuivant, MODELES, texteModele };
   global.Extra = global.Extra || { pages: {} };
   global.Extra.pages.whatsapp = rendu;
 })(window);
