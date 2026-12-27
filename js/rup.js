@@ -115,7 +115,7 @@
     return '<div class="card"><h3>Toutes les unités pédagogiques — année ' + esc(annee()) + '</h3><p>' + ups.length + ' UP — ' + l.reduce((t, x) => t + x.ec, 0) + ' écoles rattachées — ' + l.reduce((t, x) => t + x.m, 0) + ' membres'
       + (sans ? ' — ' + sans + ' école(s) sans UP' : '') + '</p><table class="liste-classe"><thead><tr><th>UP</th><th>Écoles</th><th>Membres</th><th>Prévues</th><th>Exécutées</th><th>Exécution</th><th>Participation</th><th></th></tr></thead><tbody>'
       + l.map(x => '<tr><td>' + esc(x.n) + '</td><td>' + x.ec + '</td><td>' + x.m + '</td><td>' + x.p + '</td><td>' + x.e + '</td><td>' + fpct(x.te) + '</td><td>' + fpct(x.tp) + '</td><td><button class="btn btn-secondary" onclick="Rup.choisirUP(\'' + esc(x.n).replace(/'/g, "\\'") + '\')">Ouvrir</button></td></tr>').join('')
-      + '</tbody></table></div>';
+      + '</tbody></table></div>' + (global.SyntheseE1 ? global.SyntheseE1.vue(null) : '');
   }
   function corps(st) {
     if (etat.onglet === 'membres') return vueMembres(st);
@@ -231,7 +231,7 @@
     if (!etat.per) etat.per = cleP(P.filter(p => p.type === 'SOMMATIVE')[0] || P[0]);
     const sy = calculSynthese(etat.up, etat.per, etat.cours), auto = analyseAuto(sy), sv = lireSynth() || {};
     const opt = (v, l, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(l) + '</option>';
-    return '<p class="ped-aide">Les tableaux se remplissent seuls à partir des notes saisies dans les écoles de l’UP. « À renforcer », l’analyse et les actions sont proposés selon les résultats : vous pouvez les modifier.</p>'
+    return (global.SyntheseE1 ? global.SyntheseE1.vue(etat.up) : '') + '<p class="ped-aide">Les tableaux se remplissent seuls à partir des notes saisies dans les écoles de l’UP. « À renforcer », l’analyse et les actions sont proposés selon les résultats : vous pouvez les modifier.</p>'
       + '<div class="form-row"><div class="form-group"><label>Évaluation</label><select onchange="Rup.choisirPer(this.value)">' + P.map(p => opt(cleP(p), global.Evaluations.libellePeriode(p), cleP(p) === etat.per)).join('') + '</select></div>'
       + '<div class="form-group"><label>Cours</label><select onchange="Rup.choisirCours(this.value)">' + opt('', 'Tous les cours', !etat.cours) + global.Evaluations.COURS.map(c => opt(c, c, c === etat.cours)).join('') + '</select></div></div>'
       + (sy.nb ? tableSynth(sy)
