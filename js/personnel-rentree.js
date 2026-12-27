@@ -4,7 +4,8 @@
    ensuite d'après cette liste. Données : data/personnel-rentree.js. */
 (function (global) {
   'use strict';
-  /* (module commun) Fusion du personnel des rapports de rentrée 2026-2027 (CS Pobè, zones 1 et 3) dans la liste du personnel de l'application.
+  /* (module commun) */
+  /* Fusion du personnel des rapports de rentrée 2026-2027 (CS Pobè, zones 1 et 3) dans la liste du personnel de l'application.
      Règles : on n'écrase jamais une valeur déjà saisie ; on complète les champs vides (sexe, matricule, grade, diplômes, indice,
      cours tenus, année de naissance) ; un agent absent de l'école est ajouté ; la même personne n'est jamais ajoutée deux fois. */
   const N = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/\bSTE\b/g, 'SAINTE');
@@ -28,28 +29,41 @@
   const memeMatricule = (rec, mat, full) => !!rec.mat && !!mat && String(rec.mat).trim() === String(mat).trim() && sim(T(rec.nom + ' ' + (rec.pre || '')).join(''), T(full).join('')) >= 0.6;
   const vide = (v) => v === undefined || v === null || v === '';
   const CLASSES = (r) => (r.cl || []).join(', ');
-  /** A = adaptateur de l'application : ecoles(), cleDe(ecole), ecoleId(p), plein(p), mat(p), sexe(p), completer(p, rec, ecole), creer(rec, ecole) */
+  /** A = adaptateur de l'application : ecoles(), ajouterEcole(nv, x), cleDe(ecole), ecoleId(p), plein(p), mat(p), completer(p, rec, ecole), creer(rec, ecole), deplacer(p, ecole), retirer(liste, ids)
+      Règles : les écoles absentes de l'application sont créées ; un agent muté (même matricule, autre école) est déplacé vers son école de la fiche ;
+      dans une école qui a remis sa fiche, l'agent qui ne figure pas sur la fiche est retiré (copie conservée dans le rapport) ; rien n'est retiré dans une école sans fiche. */
   function fusionner(liste, D, A) {
-    const st = { ecolesTrouvees: 0, ajoutes: 0, completes: 0, sexes: 0, sansEcole: 0, ignores: 0, conflitsSexe: [], absents: [] };
+    const st = { ecolesTrouvees: 0, ecolesCreees: [], ajoutes: 0, completes: 0, sexes: 0, deplaces: [], retires: [], sansEcole: 0, ignores: 0, conflitsSexe: [], absents: [] };
     const idx = new Map(); for (const e of A.ecoles()) idx.set(A.cleDe(e), e);
-    const ecs = D.ecoles.map(x => { for (const n of [x.n].concat(x.al || [])) { const e = n && idx.get(cleEcole(n, x.o === 'M')); if (e) return e; } return null; });
+    const trouver = (x) => { for (const n of [x.n].concat(x.al || [])) { const e = n && idx.get(cleEcole(n, x.o === 'M')); if (e) return e; } return null; };
+    let ecs = D.ecoles.map(trouver);
     st.ecolesTrouvees = new Set(ecs.filter(Boolean).map(e => e.id)).size;
     if (st.ecolesTrouvees < 20) { st.ignore = true; return st; }
+    D.ecoles.forEach((x, i) => { if (!ecs[i] && x.nv) { const e = A.ajouterEcole(x.nv, x); idx.set(A.cleDe(e), e); ecs[i] = e; st.ecolesCreees.push(e.nom); } });
+    const garde = new Set(), avecFiche = new Set();
     for (const rec of D.pers) {
+      const ecole = ecs[rec.e];
+      if (!ecole) { if (!rec.inc) { st.sansEcole++; st.absents.push(D.ecoles[rec.e].f); } continue; }
+      avecFiche.add(ecole.id);
+      if (rec.ret) { st.ignores++; continue; }
       if (rec.inc) { st.ignores++; continue; }
-      const ecole = ecs[rec.e]; if (!ecole) { st.sansEcole++; st.absents.push(D.ecoles[rec.e].f); continue; }
-      const ici = liste.filter(p => A.ecoleId(p) === ecole.id);
+      const ici = liste.filter(p => A.ecoleId(p) === ecole.id && !garde.has(p));
       const plein = (p) => A.plein(p);
       let p = ici.find(x => memeMatricule(rec, A.mat(x), plein(x))) || ici.find(x => memePersonne(rec, plein(x)));
-      if (!p && rec.mat) { const ail = liste.find(x => memeMatricule(rec, A.mat(x), plein(x))); if (ail) p = ail; }
-      if (p) { const r = A.completer(p, rec, ecole); if (r.change) st.completes++; if (r.sexe) st.sexes++; if (r.conflit) st.conflitsSexe.push(r.conflit); }
-      else { liste.push(A.creer(rec, ecole)); st.ajoutes++; }
+      if (!p && rec.mat) { const ail = liste.find(x => !garde.has(x) && memeMatricule(rec, A.mat(x), plein(x))); if (ail) { st.deplaces.push(`${A.plein(ail).trim()} : ${ail.ecole || ''} -> ${ecole.nom}`); A.deplacer(ail, ecole); p = ail; } }
+      if (p) { garde.add(p); const r = A.completer(p, rec, ecole); if (r.change) st.completes++; if (r.sexe) st.sexes++; if (r.conflit) st.conflitsSexe.push(r.conflit); }
+      else { const n = A.creer(rec, ecole); liste.push(n); garde.add(n); st.ajoutes++; }
     }
+    const sansLigne = new Set(); for (const id of avecFiche) { if (!D.pers.some(r => ecs[r.e] && ecs[r.e].id === id && !r.inc && !r.ret)) sansLigne.add(id); }
+    const sort = liste.filter(p => avecFiche.has(A.ecoleId(p)) && !sansLigne.has(A.ecoleId(p)) && !garde.has(p));
+    for (const p of sort) st.retires.push(JSON.parse(JSON.stringify(p)));
+    if (sort.length) { const set = new Set(sort); for (let i = liste.length - 1; i >= 0; i--) if (set.has(liste[i])) liste.splice(i, 1); }
     return st;
   }
   const rempli = (o, k, v) => { if (!vide(v) && vide(o[k])) { o[k] = v; return true; } return false; };
 
-  const VERSION = 'rentree-2026-1';
+
+  const VERSION = 'rentree-2026-2';
   const STATUT = (s) => (s === 'Privé' ? 'PRIVE' : s === 'Aspirant' ? 'Stagiaire' : s || '');
   function installer(ctx) {
     const { data, saveData, uid } = ctx, D = global.PERSONNEL_RENTREE;
@@ -60,13 +74,20 @@
     if (r && r.valeur === VERSION) return null;
     data.personnel = data.personnel || [];
     const A = {
-      ecoles: () => data.ecoles, cleDe: (e) => cleEcole(e.nom, /^EM/.test(e.type || '') || /^EM\b/i.test(e.nom || '')),
+      ecoles: () => data.ecoles,
+      ajouterEcole(nv, x) {
+        const e = { id: uid(), code: nv.cycle === 'Maternelle' ? 'EMPR' : 'EPRP', nom: nv.nom, type: nv.cycle === 'Maternelle' ? 'EMPRIV' : 'EPPRIV', statut: 'Privé Laïc', commune: 'POBE', departement: 'PLATEAU', typeEns: 'Classique',
+          arrondissement: nv.arr || 'POBE', directeur: nv.dir || '', telephone: nv.tel || '', annee_creation: nv.an || '', classes_autorisees: nv.cl || 6, classes_existantes: nv.cl || 6, zone_ped: 'Zone ' + nv.z, unite_ped: nv.up || '', source: 'rapport-rentree-2026' };
+        data.ecoles.push(e); return e;
+      },
+      deplacer(p, e) { p.ecoleId = e.id; }, cleDe: (e) => cleEcole(e.nom, /^EM/.test(e.type || '') || /^EM\b/i.test(e.nom || '')),
       ecoleId: (p) => p.ecoleId, plein: (p) => (p.nom || '') + ' ' + (p.prenoms || ''), mat: (p) => p.matricule,
       completer(p, rec, e) {
         let ch = false, sexe = false, conflit = null;
-        if (rec.sx) { if (!p.sexe) { p.sexe = rec.sx; ch = sexe = true; } else if (p.sexe !== rec.sx) conflit = (p.nom || '') + ' (' + e.nom + ') : ' + p.sexe + ' (liste) / ' + rec.sx + ' (fiche de rentrée)'; }
+        if (rec.sx && rec.fx && p.sexe !== rec.sx) { p.sexe = rec.sx; ch = sexe = true; } else if (rec.sx) { if (!p.sexe) { p.sexe = rec.sx; ch = sexe = true; } else if (p.sexe !== rec.sx) conflit = (p.nom || '') + ' (' + e.nom + ') : ' + p.sexe + ' (liste) / ' + rec.sx + ' (fiche de rentrée)'; }
         const m = [['matricule', rec.mat], ['grade', rec.gr], ['diplomeAca', rec.da], ['diplomePro', rec.dp], ['indice', rec.ix], ['cours', (rec.cl || [])[0]], ['coursTenus', CLASSES(rec)], ['qualite', rec.q], ['anneeNaissance', rec.an]];
         for (const [k, v] of m) if (rempli(p, k, v)) ch = true;
+        if (rec.q && !p.qualite) { p.qualite = rec.q; ch = true; }
         if (!p.statut && rec.st) { p.statut = STATUT(rec.st); ch = true; }
         return { change: ch, sexe, conflit };
       },
@@ -77,7 +98,7 @@
     const st = fusionner(data.personnel, D, A);
     if (st.ignore) return st;
     if (!r) { r = { id: 'personnelRentree' }; data.reglages.push(r); }
-    r.valeur = VERSION; r.rapport = { date: new Date().toISOString(), ajoutes: st.ajoutes, completes: st.completes, sexes: st.sexes, conflits: st.conflitsSexe, ecolesAbsentes: [...new Set(st.absents)] };
+    r.valeur = VERSION; r.retires = st.retires; r.rapport = { date: new Date().toISOString(), ecolesCreees: st.ecolesCreees, deplaces: st.deplaces, retires: st.retires.map(p => ({ id: p.id, nom: p.nom, ecoleId: p.ecoleId })), ajoutes: st.ajoutes, completes: st.completes, sexes: st.sexes, conflits: st.conflitsSexe, ecolesAbsentes: [...new Set(st.absents)] };
     saveData();
     return st;
   }
