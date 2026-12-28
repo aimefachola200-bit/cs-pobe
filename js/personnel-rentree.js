@@ -43,7 +43,7 @@
     const garde = new Set(), avecFiche = new Set();
     for (const rec of D.pers) {
       const ecole = ecs[rec.e];
-      if (!ecole) { if (!rec.inc) { st.sansEcole++; st.absents.push(D.ecoles[rec.e].f); } continue; }
+      if (!ecole) { if (!rec.inc) { st.sansEcole++; st.absents.push((D.ecoles[rec.e] || {}).f); } continue; }
       avecFiche.add(ecole.id);
       if (rec.ret) { st.ignores++; continue; }
       if (rec.inc) { st.ignores++; continue; }
@@ -58,12 +58,22 @@
     const sort = liste.filter(p => avecFiche.has(A.ecoleId(p)) && !sansLigne.has(A.ecoleId(p)) && !garde.has(p));
     for (const p of sort) st.retires.push(JSON.parse(JSON.stringify(p)));
     if (sort.length) { const set = new Set(sort); for (let i = liste.length - 1; i >= 0; i--) if (set.has(liste[i])) liste.splice(i, 1); }
+    /* mouvements décidés par la circonscription (décès, affectations, départs) */
+    const ec1 = (n) => n && idx.get(cleEcole(n, false));
+    st.mouvements = [];
+    for (const m of D.mouv || []) {
+      const cible = m.vers || m.ecole, ec = ec1(cible), de = m.de && ec1(m.de), rec = { nom: m.nom, pre: m.pre };
+      const trouves = liste.filter(x => memePersonne(rec, A.plein(x)) && (!m.de || (de && A.ecoleId(x) === de.id)) && (m.t !== 'retirer' || !m.ecole || (ec && A.ecoleId(x) === ec.id)));
+      if (m.t === 'retirer') { for (const x of trouves) { st.retires.push(JSON.parse(JSON.stringify(x))); liste.splice(liste.indexOf(x), 1); st.mouvements.push(`retiré : ${A.plein(x).trim()} (${m.motif})`); } }
+      else if (m.t === 'deplacer') { const x = trouves.find(y => !ec || A.ecoleId(y) !== ec.id); if (x && ec) { A.deplacer(x, ec); if (m.fn === 'A') x.fonction = A.fonctionAdjoint(); st.mouvements.push(`déplacé : ${A.plein(x).trim()} -> ${ec.nom} (${m.motif})`); } }
+      else if (m.t === 'ajouter' && ec && !liste.some(y => A.ecoleId(y) === ec.id && memePersonne(rec, A.plein(y)))) { liste.push(A.creer({ nom: m.nom, pre: m.pre, fn: m.fn || 'A', cl: [] }, ec)); st.ajoutes++; st.mouvements.push(`ajouté : ${m.nom} ${m.pre} -> ${ec.nom} (${m.motif})`); }
+    }
     return st;
   }
   const rempli = (o, k, v) => { if (!vide(v) && vide(o[k])) { o[k] = v; return true; } return false; };
 
 
-  const VERSION = 'rentree-2026-2';
+  const VERSION = 'rentree-2026-3';
   const STATUT = (s) => (s === 'Privé' ? 'PRIVE' : s === 'Aspirant' ? 'Stagiaire' : s || '');
   function installer(ctx) {
     const { data, saveData, uid } = ctx, D = global.PERSONNEL_RENTREE;
@@ -80,6 +90,7 @@
           arrondissement: nv.arr || 'POBE', directeur: nv.dir || '', telephone: nv.tel || '', annee_creation: nv.an || '', classes_autorisees: nv.cl || 6, classes_existantes: nv.cl || 6, zone_ped: 'Zone ' + nv.z, unite_ped: nv.up || '', source: 'rapport-rentree-2026' };
         data.ecoles.push(e); return e;
       },
+      fonctionAdjoint: () => 'Adjoint',
       deplacer(p, e) { p.ecoleId = e.id; }, cleDe: (e) => cleEcole(e.nom, /^EM/.test(e.type || '') || /^EM\b/i.test(e.nom || '')),
       ecoleId: (p) => p.ecoleId, plein: (p) => (p.nom || '') + ' ' + (p.prenoms || ''), mat: (p) => p.matricule,
       completer(p, rec, e) {
@@ -92,13 +103,13 @@
         return { change: ch, sexe, conflit };
       },
       creer: (rec, e) => ({ id: uid(), categorie: 'Enseignant', nom: (rec.nom + ' ' + (rec.pre || '')).trim(), prenoms: '', sexe: rec.sx || '', fonction: rec.fn === 'D' ? 'Directeur' : 'Adjoint',
-        statut: STATUT(D.ecoles[rec.e].s === 'Privé' ? 'Privé' : rec.st), grade: rec.gr || '', matricule: rec.mat || '', diplomeAca: rec.da || '', diplomePro: rec.dp || '', indice: rec.ix || '',
+        statut: STATUT((D.ecoles[rec.e] || {}).s === 'Privé' ? 'Privé' : rec.st), grade: rec.gr || '', matricule: rec.mat || '', diplomeAca: rec.da || '', diplomePro: rec.dp || '', indice: rec.ix || '',
         cours: (rec.cl || [])[0] || '', coursTenus: CLASSES(rec), qualite: rec.q || '', anneeNaissance: rec.an || '', ecoleId: e.id, source: 'rapport-rentree-2026' }),
     };
     const st = fusionner(data.personnel, D, A);
     if (st.ignore) return st;
     if (!r) { r = { id: 'personnelRentree' }; data.reglages.push(r); }
-    r.valeur = VERSION; r.retires = st.retires; r.rapport = { date: new Date().toISOString(), ecolesCreees: st.ecolesCreees, deplaces: st.deplaces, retires: st.retires.map(p => ({ id: p.id, nom: p.nom, ecoleId: p.ecoleId })), ajoutes: st.ajoutes, completes: st.completes, sexes: st.sexes, conflits: st.conflitsSexe, ecolesAbsentes: [...new Set(st.absents)] };
+    r.valeur = VERSION; r.retires = st.retires; r.rapport = { date: new Date().toISOString(), ecolesCreees: st.ecolesCreees, deplaces: st.deplaces, mouvements: st.mouvements, retires: st.retires.map(p => ({ id: p.id, nom: p.nom, ecoleId: p.ecoleId })), ajoutes: st.ajoutes, completes: st.completes, sexes: st.sexes, conflits: st.conflitsSexe, ecolesAbsentes: [...new Set(st.absents)] };
     saveData();
     return st;
   }
