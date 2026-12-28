@@ -143,7 +143,7 @@
     s += texte(419, 97, "CERTIFICAT D'ÉTUDES PRIMAIRES (CEP)", { taille: 11.5, gras: true, couleur: '#fff', ancre: 'c' });
     const opt = 'OPTION : CEP + entrée en 6è';
     s += texte(419, 108, opt, { taille: 6.8, couleur: OR_CLAIR, ancre: 'c' });
-    if (/^cep$|cep seul/i.test(String(d.option || '').trim())) { // « rayer la mention inutile »
+    if (/^cep$|cep seul|vie active/i.test(String(d.option || '').trim())) { // « rayer la mention inutile »
       const w = largeur(opt, TIMES, 6.8), xp = 419 - w / 2 + largeur('OPTION : CEP ', TIMES, 6.8);
       s += ligne(xp, 105.8, 419 + w / 2, 105.8, '#fff', 0.8);
     }

@@ -2640,7 +2640,7 @@
         v.recommandations || '']
         .concat(DOCUMENTS_INSPECTION.map(d => v['doc_' + d[0]] || ''))));
     telecharger('cs-pobe-visites-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Gestion des carrières ---------------- */
@@ -3386,7 +3386,7 @@
         a2.salle || '']);
     });
     telecharger('cs-pobe-attribution-classes-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Gestion collégiale ---------------- */
@@ -3572,7 +3572,7 @@
     membres.forEach(m => lignes.push([m.portee || '', m.fonction || '', m.nom || '',
       m.sexe || '', m.contact || '', m.depuis || '', m.observation || '']));
     telecharger('cs-pobe-bureau-uascep.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   function openMembreModal(id) {
@@ -3624,7 +3624,7 @@
       m.fonction || '', m.nom || '', m.sexe || '', m.contact || '', m.depuis || '',
       m.observation || '']));
     telecharger('cs-pobe-gestion-collegiale.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Répertoires et contacts ---------------- */
@@ -4097,7 +4097,7 @@
       m.fonction || '', m.contact || '']));
 
     telecharger('cs-pobe-repertoires.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Évaluations ---------------- */
@@ -4673,7 +4673,7 @@
     });
 
     telecharger('cs-pobe-educmaster-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Jours fériés ---------------- */
@@ -5368,7 +5368,7 @@
   }
 
   /* Les rubriques de la fiche officielle d'inscription au CEP. */
-  const OPTIONS_CEP = ['CEP', 'CEP + entrée en 6e'];
+  const OPTIONS_CEP = ['CEP', 'CEP + entrée en 6e', 'Candidat libre (Vie active)'];
 
   function openCepModal(id) {
     const c = id ? data.cep.find(x => x.id == id) || {} : {};
@@ -6041,7 +6041,7 @@
     lignes.push(['Organisation des classes (jumelées et multigrades comptées une fois)', c.classes.map(x => O.libelle(x)).join(' ; ')], ['Source des classes', c.source],
       ['Salles existantes', e.salles_existantes || ''], ['Salles utilisées', e.salles_utilisees || ''], ['Directeur', e.directeur || ''], ['Contact du directeur', e.contact_directeur || ''],
       ['Personnel enregistré', data.personnel.filter(p => p.ecoleId == e.id).length]);
-    telecharger('cs-pobe-fiche-ecole-' + String(e.code || e.nom).replace(/[^A-Za-z0-9]+/g, '-') + '.csv', lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+    telecharger('cs-pobe-fiche-ecole-' + String(e.code || e.nom).replace(/[^A-Za-z0-9]+/g, '-') + '.csv', lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /**
@@ -6141,7 +6141,7 @@
 
     telecharger('cs-pobe-fiche-' + typeFiche().toLowerCase() + '-'
       + String(ecole.code || ecole.nom).replace(/[^A-Za-z0-9]+/g, '-') + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Certificats ---------------- */
@@ -7007,7 +7007,7 @@
     lignes = lignes.map((l, i) => Object.assign({}, l, { __rang: i + 1 }));
     const contenu = [modele.colonnes.map(c => champCSV(c[1])).join(';')]
       .concat(lignes.map(l => modele.colonnes.map(c => champCSV(valeurExport(l, c[0]))).join(';')))
-      .join('\r\n');
+      .join('\n');
     telecharger('cs-pobe-' + modele.nom + '-' + anneeActive() + '.csv', contenu);
   }
 
@@ -7043,7 +7043,7 @@
     });
 
     telecharger('cs-pobe-carrieres-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   function exporterNotes() {
@@ -7062,7 +7062,7 @@
           !x.aCompose ? 'non composé' : (x.admis ? 'oui' : 'non')]));
     });
     telecharger('cs-pobe-notes-' + clePeriodeNotes().toLowerCase() + '.csv',
-      sortie.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      sortie.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   function exporterApprenants() {
@@ -7076,7 +7076,7 @@
     const lignes = [colonnes.map(c => c[1])].concat(liste.map(a2 =>
       colonnes.map(c => c[0] === '_ecole' ? nomEcole(a2.ecoleId) : (a2[c[0]] || ''))));
     telecharger('cs-pobe-apprenants-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /** Les relevés de la période affichée, puis les synthèses par cours et école. */
@@ -7128,7 +7128,7 @@
     bloc('ENSEMBLE DE LA CIRCONSCRIPTION', [['Circonscription', releves]]);
 
     telecharger('cs-pobe-evaluation-' + clePeriode(periode).toLowerCase() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /** Le relevé du centre affiché, puis la synthèse de tous les centres. */
@@ -7160,7 +7160,7 @@
     });
 
     telecharger('cs-pobe-examen-blanc-' + c.nom.replace(/[^A-Za-z0-9]+/g, '-') + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /** Les écoles à CM2, leurs candidats, puis la synthèse public / privé. */
@@ -7193,7 +7193,7 @@
     });
 
     telecharger('cs-pobe-cep-' + SESSION_CEP.replace(' ', '-') + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /** La feuille d'analyses réunit les trois tableaux d'écarts. */
@@ -7297,7 +7297,7 @@
     });
 
     telecharger('cs-pobe-analyses-' + anneeActive() + '.csv',
-      lignes.map(l => l.map(champCSV).join(';')).join('\r\n'));
+      lignes.map(l => l.map(champCSV).join(';')).join('\n'));
   }
 
   /* ---------------- Sauvegarde ---------------- */
