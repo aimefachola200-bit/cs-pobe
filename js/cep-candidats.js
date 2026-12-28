@@ -48,13 +48,13 @@
   const lignes = () => ecolesPrim().map(ligne).filter(l => l.cm2 > 0 || l.saisi || total(l.fiches) > 0);
   function somme(L) {
     const s = { ecoles: L.length, cm2: 0, ecG: 0, ecF: 0, ec: 0, lg: 0, lf: 0, lib: 0, base: 0, pres: 0 };
-    L.forEach(l => { s.cm2 += l.cm2; s.ecG += l.ecG; s.ecF += l.ecF; s.ec += l.ec; s.lg += l.lg; s.lf += l.lf; s.lib += l.lib; if (l.saisi) { s.base += l.cm2; s.pres += l.sg + l.sf; } });
+    L.forEach(l => { s.cm2 += l.cm2; s.ecG += l.ecG; s.ecF += l.ecF; s.ec += l.ec; s.lg += l.lg; s.lf += l.lf; s.lib += l.lib; if (l.saisi) { s.base += l.cm2; s.pres += l.ec; } });
     return s;
   }
   const taux = (s) => (s.base ? (Math.round(s.pres / s.base * 1000) / 10) + ' %' : '—');
   const GROUPES = [['EPP', 'Primaire public'], ['EPPRIV', 'Primaire privé'], [null, 'Ensemble de la circonscription']];
   function syntheseHtml(L, plain) {
-    const th = '<tr><th>Ensemble</th><th>Écoles</th><th>CM2</th><th>Candidats de l’école G</th><th>Candidats de l’école F</th><th>Candidats de l’école total</th><th>Candidats libres G</th><th>Candidats libres F</th><th>Candidats libres total (registre DDEMP)</th><th>Taux de présentation (CEP + 6e / CM2)</th></tr>';
+    const th = '<tr><th>Ensemble</th><th>Écoles</th><th>CM2</th><th>Candidats de l’école G</th><th>Candidats de l’école F</th><th>Candidats de l’école total</th><th>Candidats libres G</th><th>Candidats libres F</th><th>Candidats libres total (registre DDEMP)</th><th>Taux de présentation (candidats de l’école / CM2)</th></tr>';
     return '<table' + (plain ? ' border="1" cellspacing="0" cellpadding="4"' : '') + '><thead>' + th + '</thead><tbody>' + GROUPES.map(([t, lib]) => {
       const s = somme(L.filter(l => !t || l.e.type === t)), b = (x) => t ? x : '<b>' + x + '</b>';
       return '<tr>' + [lib, s.ecoles, s.cm2, s.ecG, s.ecF, s.ec, s.lg, s.lf, s.lib, taux(s)].map(x => '<td>' + b(typeof x === 'number' ? U(x) : esc(x)) + '</td>').join('') + '</tr>';
