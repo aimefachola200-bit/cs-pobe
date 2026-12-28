@@ -5362,7 +5362,7 @@
   }
 
   /* Les rubriques de la fiche officielle d'inscription au CEP. */
-  const OPTIONS_CEP = ['CEP', 'CEP + entrée en 6e'];
+  const OPTIONS_CEP = ['CEP + entrée en 6e', 'Vie active', 'Candidat libre'];
 
   function openCepModal(id) {
     const c = id ? data.cep.find(x => x.id == id) || {} : {};
@@ -5375,7 +5375,7 @@
     openModal(id ? 'Modifier une inscription' : "Fiche d'inscription au CEP",
       '<form onsubmit="saveCep(event, \'' + (id || '') + '\')">'
       + '<div class="form-section"><h4>Examen</h4><div class="form-grid">'
-      + selecteur('Option *', 'option', OPTIONS_CEP, c.option || OPTIONS_CEP[1], true)
+      + selecteur('Option *', 'option', OPTIONS_CEP, c.option || OPTIONS_CEP[0], true)
       + champ('Session', 'session', c.session || 'JUIN ' + sessionCEP())
       + '<div class="form-group"><label>Centre de composition</label>'
       + '<select name="centre"><option value="">—</option>'
