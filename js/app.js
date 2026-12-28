@@ -5368,7 +5368,7 @@
   }
 
   /* Les rubriques de la fiche officielle d'inscription au CEP. */
-  const OPTIONS_CEP = ['CEP', 'CEP + entrée en 6e', 'Candidat libre (Vie active)'];
+  const OPTIONS_CEP = ['CEP', 'CEP + entrée en 6e', 'Vie active', 'Candidat libre'];
 
   function openCepModal(id) {
     const c = id ? data.cep.find(x => x.id == id) || {} : {};
