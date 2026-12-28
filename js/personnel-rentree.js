@@ -66,14 +66,14 @@
       const trouves = liste.filter(x => memePersonne(rec, A.plein(x)) && (!m.de || (de && A.ecoleId(x) === de.id)) && (m.t !== 'retirer' || !m.ecole || (ec && A.ecoleId(x) === ec.id)));
       if (m.t === 'retirer') { for (const x of trouves) { st.retires.push(JSON.parse(JSON.stringify(x))); liste.splice(liste.indexOf(x), 1); st.mouvements.push(`retiré : ${A.plein(x).trim()} (${m.motif})`); } }
       else if (m.t === 'deplacer') { const x = trouves.find(y => !ec || A.ecoleId(y) !== ec.id); if (x && ec) { A.deplacer(x, ec); if (m.fn === 'A') x.fonction = A.fonctionAdjoint(); st.mouvements.push(`déplacé : ${A.plein(x).trim()} -> ${ec.nom} (${m.motif})`); } }
-      else if (m.t === 'ajouter' && ec && !liste.some(y => A.ecoleId(y) === ec.id && memePersonne(rec, A.plein(y)))) { liste.push(A.creer({ nom: m.nom, pre: m.pre, fn: m.fn || 'A', cl: m.cl || [] }, ec)); st.ajoutes++; st.mouvements.push(`ajouté : ${m.nom} ${m.pre} -> ${ec.nom} (${m.motif})`); }
+      else if (m.t === 'ajouter' && ec && !liste.some(y => A.ecoleId(y) === ec.id && memePersonne(rec, A.plein(y)))) { liste.push(A.creer({ nom: m.nom, pre: m.pre, fn: m.fn || 'A', cl: m.cl || [], sx: m.sx }, ec)); st.ajoutes++; st.mouvements.push(`ajouté : ${m.nom} ${m.pre} -> ${ec.nom} (${m.motif})`); }
     }
     return st;
   }
   const rempli = (o, k, v) => { if (!vide(v) && vide(o[k])) { o[k] = v; return true; } return false; };
 
 
-  const VERSION = 'rentree-2026-4';
+  const VERSION = 'rentree-2026-5';
   const STATUT = (s) => (s === 'Privé' ? 'PRIVE' : s === 'Aspirant' ? 'Stagiaire' : s || '');
   function installer(ctx) {
     const { data, saveData, uid } = ctx, D = global.PERSONNEL_RENTREE;
