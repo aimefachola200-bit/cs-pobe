@@ -87,6 +87,7 @@
      erreur ou une donnée héritée d'avant cette isolation. */
   if (global.Config.estEcole()) isolerDonneesEcole(true);
   if (global.PersonnelRentreeEcole) global.PersonnelRentreeEcole.installer({ data, saveData, uid });
+    if (global.FichesRentree) global.FichesRentree.installer({ data, saveData, uid });
 
   if (data.annees.length === 0) {
     data.annees = global.Donnees.anneesInitiales();
@@ -7465,6 +7466,7 @@
     data.ecoles = data.ecoles.filter(e => e.id === ecole.id);
     isolerDonneesEcole(false);
     if (global.PersonnelRentreeEcole) global.PersonnelRentreeEcole.installer({ data, saveData, uid });
+    if (global.FichesRentree) global.FichesRentree.installer({ data, saveData, uid });
     /* v2.3 : l'école retrouvée dans les fichiers de la CS reçoit sa zone, son UP, ses effectifs et son personnel par statut */
     if (UPO) UPO.migrer(true);
     saveData();

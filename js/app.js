@@ -101,6 +101,7 @@
   /* v3.9.9 : liste du personnel de la CS (276 agents) sans doublon, directeurs à leur poste actuel */
   if (global.PersonnelPobe) global.PersonnelPobe.installer({ data, saveData, uid });
   if (global.PersonnelRentree) global.PersonnelRentree.installer({ data, saveData, uid });
+  if (global.FichesRentree) global.FichesRentree.installer({ data, saveData, uid });
   if (global.ContactsPobe) global.ContactsPobe.installer({ data, saveData });
 
   /** L'année scolaire de référence, celle que porte le sélecteur d'en-tête. */
