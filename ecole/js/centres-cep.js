@@ -125,7 +125,7 @@
   function docHtml(centre) {
     const specs = centre ? specsCentre(centre) : specsCS();
     const titre = centre ? 'CEP ' + annee() + ' — CENTRE DE COMPOSITION « ' + centre + ' »' : 'CEP ' + annee() + ' — CENTRES DE COMPOSITION : SYNTHÈSE DE LA CIRCONSCRIPTION';
-    return { titre, html: '<div>' + entete() + '<h3 style="text-align:center;color:#006633">' + esc(titre) + '</h3>' + specs.map(htmlSpec).join('') + '<p style="font-size:10px;color:#666">Conçu par Maître Aimé FACHOLA · Tél. +229 01 96 51 03 33</p></div>' };
+    return { titre, html: '<div>' + entete() + '<h3 style="text-align:center;color:#006633">' + esc(titre) + '</h3>' + specs.map(htmlSpec).join('') + '</div>' };
   }
   const nomFic = (centre) => 'CEP_' + (centre ? 'centre_' + centre.replace(/[^A-Za-z0-9]+/g, '_') : 'synthese_CS') + '_' + annee();
   function exporter(mode, centre) {

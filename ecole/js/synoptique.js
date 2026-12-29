@@ -8,7 +8,7 @@
   /** Classes ouvertes d'une école (une classe jumelée ou multigrade compte pour une) */
   const classes = (e, annee) => (App().classesEcole ? App().classesEcole(e, annee) : { ouvertes: n0(e.classes_existantes), simples: n0(e.classes_existantes), jumelees: 0, multigrades: 0 });
   const CREDIT = 'Conçu par Maître Aimé FACHOLA · Tél. +229 01 96 51 03 33';
-  const CREDIT_DOC = 'Conception : Maître Aimé FACHOLA';
+  const CREDIT_DOC = '';
   const n0 = (x) => { const n = parseFloat(x); return Number.isFinite(n) && n > 0 ? n : 0; };
   const clean = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(0, 90);
 

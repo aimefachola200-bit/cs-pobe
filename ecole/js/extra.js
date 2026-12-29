@@ -29,7 +29,7 @@
 
   const S = global.BilanSchema, REF = global.REF || {};
   const CREDIT = 'Conçu par Maître Aimé FACHOLA · Tél. +229 01 96 51 03 33';
-  const CREDIT_DOC = 'Conception : Maître Aimé FACHOLA';
+  const CREDIT_DOC = '';
   const App = () => global.AppBridge;
   const esc = (v) => App().echapper(v);
 

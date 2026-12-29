@@ -13,7 +13,7 @@
   const COULEURS = { G: '#0369a1', F: '#be185d', T: '#006633' };
   const CLS_COUL = ['#0369a1', '#be185d', '#15803d', '#b45309', '#6d28d9', '#0f766e'];
   const CREDIT = 'Conçu par Maître Aimé FACHOLA · Tél. +229 01 96 51 03 33';
-  const CREDIT_DOC = 'Conception : Maître Aimé FACHOLA';
+  const CREDIT_DOC = '';
   const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const n0 = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
   const estPrimaire = (e) => e && (e.type === 'EPP' || e.type === 'EPPRIV');

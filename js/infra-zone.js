@@ -7,7 +7,7 @@
   'use strict';
   const App = () => global.AppBridge, esc = (v) => App().echapper(v);
   const CREDIT = 'Conçu par Maître Aimé FACHOLA · Tél. +229 01 96 51 03 33';
-  const CREDIT_DOC = 'Conception : Maître Aimé FACHOLA';
+  const CREDIT_DOC = '';
   const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const n0 = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
   const estMat = (e) => String(e.type || '').indexOf('EM') === 0;
