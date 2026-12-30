@@ -206,7 +206,7 @@
   };
 
   /* ---------------- CEP : centres d'examen et salles de composition (lettre DDEMP « Dispositions a/s des centres d'examens CEP 2027 ») ---------------- */
-  const CENTRES_CEP_CONNUS = { POBE: ['POBE-CENTRE', 'POBE-NORD', 'OKE-OLA', 'OKE-ATA', 'ONIGBOLO', 'TOWE'] };
+  const CENTRES_CEP_CONNUS = { POBE: ['POBE-CENTRE', 'POBE-NORD', 'OKE-OLA', 'OKE-ATA', 'ONIGBOLO', 'TOWE', 'POBE/C', 'ZONE RESIDENTIELLE'] };
   const SESSION_CEP_DEFAUT = 'JUIN 2027';
   const majusc = (t) => String(t == null ? '' : t).normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase();
   /** Nom court de la circonscription pour l'en-tête « CS : … » (« Circonscription scolaire de Pobè » → « POBE ») */

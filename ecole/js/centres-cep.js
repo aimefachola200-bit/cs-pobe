@@ -16,7 +16,7 @@
   const esc = (t) => A().echapper(t == null ? '' : String(t));
   const fr = (a, b) => String(a).localeCompare(String(b), 'fr', { sensitivity: 'base' });
   const annee = () => A().anneeActive();
-  const POBE = ['POBE-CENTRE', 'POBE-NORD', 'OKE-OLA', 'OKE-ATA', 'ONIGBOLO', 'TOWE'];
+  const POBE = ['POBE-CENTRE', 'POBE-NORD', 'OKE-OLA', 'OKE-ATA', 'ONIGBOLO', 'TOWE', 'POBE/C', 'ZONE RESIDENTIELLE'];
   const etat = { onglet: 'cs', cm2seul: true };
   const n0 = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
   const pc = (a, b) => (b ? (Math.round(1000 * a / b) / 10).toString().replace('.', ',') + ' %' : '—');
@@ -31,6 +31,10 @@
       noms.forEach((nom, i) => D().centresCep.push({ id: A().uid(), annee: annee(), nom, ordre: i }));
       A().saveData();
       l = D().centresCep.filter(c => c.annee === annee());
+    }
+    const cle = (s) => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (l.some(c => cle(c.nom) === 'POBENORD')) {   // liste de Pobè : ajoute les centres manquants (3109)
+      ['POBE/C', 'ZONE RESIDENTIELLE'].forEach((nom) => { if (!l.some(c => cle(c.nom) === cle(nom))) { const n = { id: A().uid(), annee: annee(), nom, ordre: l.length }; D().centresCep.push(n); l.push(n); A().saveData(); } });
     }
     return l.sort((a, b) => (a.ordre || 0) - (b.ordre || 0) || fr(a.nom, b.nom));
   }
