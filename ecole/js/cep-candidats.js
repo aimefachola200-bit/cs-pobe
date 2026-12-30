@@ -74,7 +74,7 @@
       + 'ils ne sont pas des candidats de l’école et sont inscrits au registre de la DDEMP. Saisissez les nombres déclarés, ou reprenez-les des fiches d’inscription.</p>'
       + '<div style="margin:8px 0"><button class="btn btn-info btn-sm" onclick="CepCandidats.reprendre()">Reprendre les fiches d’inscription</button> '
       + '<button class="btn btn-warning btn-sm" onclick="CepCandidats.exporter(\'xlsx\')">Excel</button> <button class="btn btn-warning btn-sm" onclick="CepCandidats.exporter(\'docx\')">Word</button> <button class="btn btn-warning btn-sm" onclick="CepCandidats.exporter(\'pdf\')">PDF</button> '
-      + '<button class="btn btn-warning btn-sm" onclick="CepCandidats.registre(\'xlsx\')">Registre des candidats libres DDEMP (Excel)</button> <button class="btn btn-warning btn-sm" onclick="CepCandidats.registre(\'pdf\')">Registre (PDF)</button></div>'
+      + '<button class="btn btn-success btn-sm" onclick="CepCandidats.modeleDdemp(\'xlsx\')">Modèle DDEMP (Excel)</button> <button class="btn btn-success btn-sm" onclick="CepCandidats.modeleDdemp(\'pdf\')">Modèle DDEMP (PDF)</button> <button class="btn btn-warning btn-sm" onclick="CepCandidats.registre(\'xlsx\')">Registre des candidats libres DDEMP (Excel)</button> <button class="btn btn-warning btn-sm" onclick="CepCandidats.registre(\'pdf\')">Registre (PDF)</button></div>'
       + '<div class="table-container"><div class="table-scroll">' + syntheseHtml(L, false) + '</div></div>'
       + '<div class="table-container" style="margin-top:12px"><div class="table-scroll"><table><thead><tr><th>École</th><th>Secteur</th><th>CM2</th><th>CEP + 6e G</th><th>CEP + 6e F</th><th>Vie active G</th><th>Vie active F</th><th>Candidats de l’école</th><th>Libres G</th><th>Libres F</th><th>Candidats libres</th><th>Fiches saisies</th></tr></thead><tbody>'
       + L.map(l => '<tr><td>' + esc(l.e.nom) + '</td><td>' + (l.e.type === 'EPP' ? 'Public' : 'Privé') + '</td><td>' + l.cm2 + '</td>' + champ(l, 'sixG') + champ(l, 'sixF') + champ(l, 'vaG') + champ(l, 'vaF')
@@ -103,6 +103,32 @@
     const html = '<h2 style="color:#006633">' + esc(titre) + '</h2><p>Candidats de l’école = CEP + entrée en 6e et Vie active (âge : garçon 16 ans et plus, fille 17 ans et plus). Candidats libres (candidats autonomes, non scolarisés) : inscrits au registre de la Direction Départementale des Enseignements Maternel et Primaire (DDEMP), hors candidats de l’école.</p><h3>Synthèse</h3>' + syntheseHtml(L, true) + '<h3>Par école</h3>' + detailHtml(L, true);
     global.DocExport.telecharger(mode, titre, html, 'Candidats_CEP_' + SESSION.replace(/ /g, '_'));
   }
+
+  /** Fiche « Statistique du CEP » au modèle de la DDEMP : N°, centre, école, CEP + ES (G F T), vie active (G F T), total (G F T), observations. */
+  function modeleDdemp(mode) {
+    const L = lignes();
+    if (!L.length) { alert('Aucune école avec des candidats à présenter.'); return; }
+    const an = String(App().anneeActive()), prov = (App().data.provCep || []).filter(r => r.annee === an);
+    const centreDe = (id) => { const r = prov.filter(x => String(x.ecoleId) === String(id))[0]; return (r && r.centre) || ''; };
+    const groupes = {}; L.forEach(l => { const c = centreDe(l.e.id) || 'Centre non renseigné'; (groupes[c] = groupes[c] || []).push(l); });
+    const noms = Object.keys(groupes).sort((a, b) => (a === 'Centre non renseigné') - (b === 'Centre non renseigné') || a.localeCompare(b, 'fr'));
+    const U2 = (x) => (App().formatNombre ? App().formatNombre(x) : String(x));
+    let k = 0; const T = { sg: 0, sf: 0, ag: 0, af: 0 }, rows = [];
+    noms.forEach((nom) => groupes[nom].sort((a, b) => String(a.e.nom).localeCompare(String(b.e.nom), 'fr')).forEach((l, i) => {
+      k++; T.sg += l.sg; T.sf += l.sf; T.ag += l.ag; T.af += l.af;
+      const tg = l.sg + l.ag, tf = l.sf + l.af;
+      rows.push('<tr><td>' + k + '</td><td>' + (i === 0 ? '<b>' + esc(nom) + '</b>' : '') + '</td><td>' + esc(l.e.nom) + '</td><td>' + l.sg + '</td><td>' + l.sf + '</td><td>' + (l.sg + l.sf) + '</td><td>' + l.ag + '</td><td>' + l.af + '</td><td>' + (l.ag + l.af) + '</td><td>' + tg + '</td><td>' + tf + '</td><td>' + (tg + tf) + '</td><td></td></tr>');
+    }));
+    const tg = T.sg + T.ag, tf = T.sf + T.af;
+    rows.push('<tr><td></td><td colspan="2"><b>TOTAL CS</b></td>' + [T.sg, T.sf, T.sg + T.sf, T.ag, T.af, T.ag + T.af, tg, tf, tg + tf].map(x => '<td><b>' + x + '</b></td>').join('') + '<td></td></tr>');
+    const titre = 'Statistique du CEP, session de ' + SESSION + ' — circonscription scolaire de Pobè';
+    const html = '<p>DDEMP : Plateau<br>Circonscription scolaire de Pobè</p><h2 style="color:#006633;text-align:center">' + esc(titre) + '</h2>'
+      + '<table border="1" cellspacing="0" cellpadding="3"><thead><tr><th rowspan="2">N°</th><th rowspan="2">Centre</th><th rowspan="2">École</th><th colspan="3">CEP + ES</th><th colspan="3">Vie active</th><th colspan="3">Total</th><th rowspan="2">Observations</th></tr>'
+      + '<tr><th>G</th><th>F</th><th>T</th><th>G</th><th>F</th><th>T</th><th>G</th><th>F</th><th>T</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      + '<p style="margin-top:18px">Candidats de l’école uniquement (CEP + entrée en 6e et vie active) ; les candidats libres relèvent du registre de la DDEMP.</p>'
+      + '<p style="text-align:right;margin-top:24px">Le Chef de la Circonscription Scolaire</p>';
+    global.DocExport.telecharger(mode, titre, html, 'Statistique_CEP_' + SESSION.replace(/ /g, '_'));
+  }
   /** Registre des candidats libres, destiné à la DDEMP, d'après les fiches d'inscription */
   function registre(mode) {
     const d = App().data, an = String(anneeExamen());
@@ -120,6 +146,6 @@
     new MutationObserver(() => { if (!page.classList.contains('hidden')) rendu(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
     if (!page.classList.contains('hidden')) rendu();
   }
-  global.CepCandidats = { maj, reprendre, exporter, registre, rendu, depuisFiches };
+  global.CepCandidats = { maj, reprendre, exporter, registre, modeleDdemp, rendu, depuisFiches };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monter); else monter();
 })(window);
