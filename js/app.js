@@ -268,6 +268,8 @@
      le statut doit donc accompagner le grade partout où l'âge de départ est
      calculé. */
   function getAgeRetraite(grade, statut) { return global.Carriere.ageRetraite(grade, statut); }
+  /* 3125 : le personnel du privé est hors carrière et hors départs à la retraite */
+  const horsCarriere = (p) => !!(global.PersonnelPrive && global.PersonnelPrive.estPrive(p));
   function calcDateRetraite(dateNaissance, grade, statut) {
     return global.Carriere.dateRetraite(dateNaissance, grade, statut);
   }
@@ -302,7 +304,7 @@
     const today = new Date();
     const dans12mois = new Date();
     dans12mois.setFullYear(dans12mois.getFullYear() + 1);
-    const proches = data.personnel.filter(global.Carriere.estActif).filter(p => {
+    const proches = data.personnel.filter(global.Carriere.estActif).filter(p => !horsCarriere(p)).filter(p => {
       const dr = calcDateRetraite(p.dateNaissance, p.grade, p.statut);
       return dr && dr >= today && dr <= dans12mois;
     }).sort((a, b) => calcDateRetraite(a.dateNaissance, a.grade, a.statut)
@@ -853,7 +855,7 @@
 
     const situationF = document.getElementById('filterSituation').value;
     const liste = data.personnel.filter(p =>
-      (p.categorie || 'Enseignant') === 'Enseignant'
+      (p.categorie || 'Enseignant') === 'Enseignant' && !horsCarriere(p)
       && (situationF === '' || (situationF === 'ACTIFS'
         ? global.Carriere.estActif(p) : (p.situation || 'EN_POSTE') === situationF))
       && (!search || (p.nom || '').toLowerCase().indexOf(search) >= 0
@@ -2657,7 +2659,7 @@
     const ecoleF = selE.value;
 
     const liste = data.personnel.filter(p =>
-      (!ecoleF || p.ecoleId == ecoleF)
+      !horsCarriere(p) && (!ecoleF || p.ecoleId == ecoleF)
       && (!rech || (p.nom || '').toLowerCase().indexOf(rech) >= 0
         || String(p.matricule || '').toLowerCase().indexOf(rech) >= 0))
       .sort((a2, b2) => (a2.nom || '').localeCompare(b2.nom || '', 'fr'));
@@ -2879,7 +2881,7 @@
   function renderRetraite() {
     const today = new Date();
     const finAnnee = new Date(today.getFullYear(), 11, 31);
-    const avecDate = data.personnel.filter(global.Carriere.estActif)
+    const avecDate = data.personnel.filter(global.Carriere.estActif).filter(p => !horsCarriere(p))
       .map(p => ({ p, dr: calcDateRetraite(p.dateNaissance, p.grade, p.statut) }))
       .filter(x => x.dr);
 
