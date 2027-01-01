@@ -4,7 +4,7 @@
    Édition « Mon école » : seule l'école du poste est préremplie. Une seule fois par version du fichier. Conception : Maître Aimé FACHOLA */
 (function (global) {
   'use strict';
-  const VERSION = 'fiches-rentree-2026-1', CL = ['CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'], SX = ['G', 'F'];
+  const VERSION = 'fiches-rentree-2026-2', CL = ['CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'], SX = ['G', 'F'];
   const N = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/\bSTE\b/g, 'SAINTE');
   const STOP = /\b(EPP|EPM|EPV|EP|EM|EMC|EMPP|CSP|ECOLE|MATERNELLE|PUBLIQUE|LE|LA|LES|L|DE|DU|D|DES|ET)\b/g;
   const cleEcole = (nom, maternelle) => (maternelle ? 'M:' : 'P:') + N(nom).replace(/'/g, ' ').replace(STOP, ' ').replace(/[^A-Z0-9/]+/g, '');
@@ -45,6 +45,11 @@
       if (Object.keys(nouv).length) {
         let r = data.effectifs.find(y => y.ecoleId == e.id && (!y.annee || y.annee === annee));
         const neuf = !r;
+        /* 3127 : un relevé venu des anciens effectifs de la CS (2024-2025) et jamais retouché est remplacé par les effectifs du rapport de rentrée 2026-2027 */
+        if (r && r._officiel && r._empreinte && r._empreinte === JSON.stringify(Object.keys(r).filter(k => /^(c_|s_eff_|total)/.test(k)).sort().map(k => [k, +r[k] || 0]))) {
+          Object.keys(r).forEach(k => { if (/^(c_|s_eff_|rent_debut_|rent_besoin_|total)/.test(k)) delete r[k]; });
+          r._officiel = false; delete r._empreinte; r.source = 'rapport-rentree-2026';
+        }
         if (!r) { r = { id: ctx.uid(), ecoleId: e.id, annee, ages: {}, source: 'rapport-rentree-2026' }; data.effectifs.push(r); }
         let n = 0;
         for (const [k, val] of Object.entries(nouv)) if (!n0(r[k])) { if (r[k] !== val) { r[k] = val; n++; } }

@@ -12,8 +12,6 @@
 </main>
 <script>
 (function () {
-  var prefix = 'pobe-' + new URL('./', location.href).pathname.replace(/[^a-z0-9]+/gi, '-') + '-';
-  var motif = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[0-9a-f]{12}$');
   var r = document.getElementById('r');
   document.getElementById('go').onclick = function () {
     r.textContent = 'Réparation en cours…';
@@ -21,7 +19,7 @@
     var p = Promise.resolve();
     if ('serviceWorker' in navigator) p = navigator.serviceWorker.getRegistration('./').then(function (reg) { if (reg) { n++; return reg.unregister(); } }).catch(function () {});
     p.then(function () { return window.caches ? caches.keys() : []; })
-      .then(function (ks) { return Promise.all(ks.filter(function (k) { return motif.test(k); }).map(function (k) { n++; return caches.delete(k); })); })
+      .then(function (ks) { return Promise.all(ks.map(function (k) { n++; return caches.delete(k); })); })
       .then(function () {
         r.textContent = 'Terminé (' + n + ' élément(s) renouvelé(s)). Ouverture de la dernière version…';
         setTimeout(function () { location.replace('./?maj=' + Date.now()); }, 1200);
