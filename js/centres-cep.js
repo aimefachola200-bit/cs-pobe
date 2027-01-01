@@ -17,12 +17,36 @@
   const fr = (a, b) => String(a).localeCompare(String(b), 'fr', { sensitivity: 'base' });
   const annee = () => A().anneeActive();
   const POBE = ['POBE-CENTRE', 'POBE-NORD', 'OKE-OLA', 'OKE-ATA', 'ONIGBOLO', 'TOWE', 'POBE/C', 'ZONE RESIDENTIELLE'];
+  const OFFICIEL = {"annee":"2026-2027","centres":[{"c":"POBE-NORD","nom":"AIFI Elie","tel":"0141131891"},{"c":"POBE/C","nom":"ONIOSSOU A. Philippe","tel":"0197769565"},{"c":"OKE-OLA","nom":"HINDENOU S. Firmin","tel":"0197144059"},{"c":"ONIGBOLO","nom":"ODIN Elisabeth","tel":"0160091288"},{"c":"TOWE","nom":"AHLONSOU Barthélémy","tel":"0195525947"},{"c":"ZONE RESIDENTIELLE","nom":"LAWANI Béatrice","tel":"0196263602"},{"c":"POBE-CENTRE","nom":"AHOLOUKPE Pierre","tel":"0196150656"},{"c":"OKE-ATA","nom":"ODJO Hilaire","tel":"0140314144"}],"ecoles":[["OKE-ATA","EPP OKE ATA/A","EPP OKE-ATA/A"],["OKE-ATA","EPP OKE ATA/B","EPP OKE-ATA/B"],["OKE-ATA","EPP OKE ATA/C","EPP OKE-ATA/C"],["OKE-ATA","EPP LE PLATEAU/A","EPP LE PLATEAU/A"],["OKE-ATA","LE COEUR DU ROI","EPP COEUR DU ROI"],["OKE-ATA","SAINTE TRINITE","EPV LA SAINTE TRINITÉ"],["OKE-ATA","FOURSQUARE","EPP FOURSQUARE"],["OKE-ATA","CATHOLIQUE SAINTE CLAIRE DE POBE","EPP CATHOLIQUE Ste CLAIRE"],["OKE-ATA","GRAIN DE SOLEIL","EPP GRAIN DE SOLEIL"],["OKE-ATA","DAMACY/A","EPP DAMACY/A"],["OKE-ATA","DAMACY/B","EPP DAMACY/B"],["OKE-OLA","EPP IGBO-ITCHE-OGOUBA","EPP IGBO ITCHE OGOUBA"],["OKE-OLA","EPP ITA-ATINGA","EPP ITA-ATINGA"],["OKE-OLA","EPP OKE-OLA/A","EPP OKE-OLA/A"],["OKE-OLA","EPP OKE-OLA/B","EPP OKE-OLA/B"],["OKE-OLA","EPP OKE-OLA/C","EPP OKE-OLA/C"],["OKE-OLA","EPP OKE-OLA/D","EPP OKE-OLA/D"],["OKE-OLA","EPP OSSOMOU II","EPP OSSOMOU II"],["OKE-OLA","AL AMIR","EPP MAKAZ AL AMIR"],["OKE-OLA","APOSTOLIQUE","EPP APOSTOLIQUE"],["OKE-OLA","DIVINS TRESORS","EPV DIVINS TRESORS"],["OKE-OLA","IMMACULEE CONCEPTION","EPP IMMACULEE CONCEPTION"],["OKE-OLA","LA CONFIANCE TALALA DE POBE","EPP LA CONFIANCE"],["OKE-OLA","LA LICORNE","EPV LA LICORNE"],["OKE-OLA","LA LUMIERE DU PLATEAU","EPP LA LUMIERE DU PLATEAU"],["OKE-OLA","LA RELANCE ADJEGOUNLE","EPP LA RELANCE"],["OKE-OLA","LA RELANCE AYERE","EPP LA RELANCE (Annexe Ayere)"],["OKE-OLA","LES TRESORS","EPP LES TRÉSORS"],["OKE-OLA","NONVIDE BOUSSARI/A","EPP NONVIDE BOUSSARI/A"],["OKE-OLA","LES VAINQUEURS","EPV Les Vainqueurs"],["ONIGBOLO","EPP ABIGNANKPAN","EPP ABIGNANKPAN"],["ONIGBOLO","EPP IGBO-EWE","EPP IGBO EWE"],["ONIGBOLO","EPP IGBO-OLOCHOUMARE","EPP IGBO-OLOCHOU MARE"],["ONIGBOLO","EPP IGBO-OSSOU","EPP IGBO-OSSOU"],["ONIGBOLO","EPP ILLOULOFFIN","EPP ILLOULOFIN"],["ONIGBOLO","EPP ITCHOHOU-KETTY","EPP ITCHOHOU-KETTY"],["ONIGBOLO","EPP ISSABA","EPP ISSABA"],["ONIGBOLO","EPP ILLEKPA","EPP ILLEKPA"],["ONIGBOLO","EPP GBANAGO","EPP GBANAGO"],["ONIGBOLO","EPP KADJOLA","EPP KADJOLA"],["ONIGBOLO","EPP ONIGBOLO USINE/A","EPP ONIGBOLO-USINE/A"],["ONIGBOLO","EPP ONIGBOLO USINE/B","EPP ONIGBOLO-USINE/B"],["ONIGBOLO","EPP ONIGBOLO USINE/C","EPP ONIGBOLO-USINE/C"],["ONIGBOLO","EPP ONIGBOLO VILLAGE","EPP ONIGBOLO VILLAGE"],["ONIGBOLO","EPP GBAGUI","EPP GBAGUI"],["ONIGBOLO","EPP ARAROMI","EPP ARAROMI"],["ONIGBOLO","EPP OUIGNAN ILE","EPP OUIGNAN ILE"],["ONIGBOLO","EPP IDJAKOU","EPP IDJAKOU"],["ONIGBOLO","LA SAGESSE D’ONIGBOLO","EPP LA SAGESSE-ONIGBOLO"],["ONIGBOLO","OLAC","EPP OLAC"],["POBE/C","EPP ISSALE AFFIN DOUANE Ex POBE/C","EPP ISSALE AFFIN DOUANE(Ex POBE/C)"],["POBE/C","EPP LA RIVIERE DE POBE","EPP LA RIVIERE DE POBE"],["POBE/C","EPP IGANA/A","EPP IGANA/A"],["POBE/C","EPP IGANA/B","EPP IGANA/B"],["POBE/C","EPP ITCHOUGBO-IGBO-DEFE","EPP ITCHOUGBO IGBO-DEFE"],["POBE/C","LA GLOIRE MARIALE","EPP LA GLOIRE MARIALE"],["POBE/C","TERRE PROMISE","EPP TERRE PROMISE"],["POBE/C","IMAM BAKINDAYA","EPP IMAM BAKINDAYA"],["POBE-CENTRE","EPP IBERE-OKEITA/A","EPP IBERE-OKEITA/A"],["POBE-CENTRE","EPP IBERE-OKEITA/B","EPP IBERE-OKEITA/B"],["POBE-CENTRE","EPP ITA DELEYE OBELE","EPP ITA-ADELEYE-OBELE"],["POBE-CENTRE","EPP ILLEMON","EPP ILLEMON"],["POBE-CENTRE","EPP POBE/A","EPP POBE/A"],["POBE-CENTRE","EPP POBE/B","EPP POBE/B"],["POBE-CENTRE","EPP AHOYEYE","EPP AHOYEYE"],["POBE-CENTRE","LES LYS NDA","EPV LES LYS NDA"],["POBE-CENTRE","LA GLOIRE DIVINE D'IGANA","EPV LA GLOIRE DIVINE"],["POBE-NORD","EPP POBE NORD/A","EPP POBE NORD/A"],["POBE-NORD","EPP POBE NORD/B","EPP POBE NORD/B"],["POBE-NORD","EPP POBE ADJEGOUNLE/A","EPP POBE-ADJEGOUNLE/A"],["POBE-NORD","EPP POBE ADJEGOUNLE/B","EPP POBE-ADJEGOUNLE/B"],["POBE-NORD","EPP POBE ADJEGOUNLE/C","EPP POBE-ADJEGOUNLE/C"],["POBE-NORD","EPP IGBO-OKO","EPP IGBO-OKO"],["POBE-NORD","EPP AKPANMAN","EPP AKPANMAN"],["POBE-NORD","EPP EGUELOU","EPP EGUELOU"],["POBE-NORD","AL-AMAL/A","EPV AL-AMAL/A"],["POBE-NORD","AL-AMAL/B","EPV AL-AMAL/B"],["TOWE","EPP AKPATE","EPP AKPATE"],["TOWE","EPP AKPATE AYEKOU","EPP AKPATE-AYEKOU"],["TOWE","EPP IGBO OTCHO","EPP IGBO-OTCHO"],["TOWE","EPP IGA","EPP IGA"],["TOWE","EPP IGBO-EDE","EPP IGBO-EDE"],["TOWE","EPP IGBO-EDE-ORILE","EPP IGBO-EDE ORILE"],["TOWE","EPP IGBO-EDE-TCHAFFOU","EPP IGBO-EDE-CHAFFOU"],["TOWE","EPP IBATE","EPP IBATE"],["TOWE","EPP KAHE","EPP KAHE"],["TOWE","EPP OTETAN/A","EPP OTETAN (EX OTETAN/A)"],["TOWE","EPP OTETAN/B","EPP OTETAN (EX OTETAN/B)"],["TOWE","EPP MOSSAFEDJO","EPP MOSSAFEDJO"],["TOWE","EPP TOWE/A","EPP TOWE/A"],["TOWE","EPP TOWE/B","EPP TOWE/B"],["TOWE","LA LUMIERE D’OTETAN","EPP LA LUMIERE DU SAVOIR"],["TOWE","EPP ISSOKOU-ONIWERE","EPP ISSOKOU-ONIWERE"],["ZONE RESIDENTIELLE","EPP AKOUHO/A","EPP AKOUHO/A"],["ZONE RESIDENTIELLE","EPP AKOUHO/B","EPP AKOUHO/B"],["ZONE RESIDENTIELLE","EPP AGBAROU","EPP AGBAROU"],["ZONE RESIDENTIELLE","EPP IGBODOGUI","EPP IGBODOGUI"],["ZONE RESIDENTIELLE","EPP OSSOMOU",""],["ZONE RESIDENTIELLE","EPP ZONE RESIDENTIELLE/A","EPP ZONE RESIDENTIELLE/A"],["ZONE RESIDENTIELLE","EPP ZONE RESIDENTIELLE/B","EPP ZONE RESIDENTIELLE/B"],["ZONE RESIDENTIELLE","NONVIDE BOUSSARI/B","EPP NONVIDE BOUSSARI/B"],["ZONE RESIDENTIELLE","CELESTE LA PROVIDENCIA","EPV Céleste La Providencia"],["ZONE RESIDENTIELLE","LA VOIE DU SUCCES","EPV LA VOIE DU SUCCES"],["ZONE RESIDENTIELLE","LE REVEIL DU PLATEAU","EPP LE RÉVEIL DU PLATEAU"],["ZONE RESIDENTIELLE","LA BONNE SEMENCE","EPV LA BONNE SEMENCE"],["ZONE RESIDENTIELLE","ESPOIR DE POBE","EPV ESPOIR"]]};   // liste officielle des centres du CEP 2027 (CS de Pobè, 3120)
+  const cleEcole = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/^(EPP|EPV|EPU)\s+/, '').replace(/[^A-Z0-9]/g, '');
+  /* 3120 : une seule fois par appareil, crée les 8 centres officiels de 2026-2027 avec leur responsable et affecte chaque école
+     à son centre ; une affectation déjà faite à la main n'est jamais écrasée. */
+  function chargerOfficiel() {
+    if (annee() !== OFFICIEL.annee || D().centresOfficiel2026) return;
+    D().centresOfficiel2026 = true;
+    D().centresCep = D().centresCep || []; D().provCep = D().provCep || [];
+    OFFICIEL.centres.forEach((c, i) => {
+      let x = D().centresCep.filter(k => k.annee === OFFICIEL.annee && cleEcole(k.nom) === cleEcole(c.c))[0];
+      if (!x) { x = { id: A().uid(), annee: OFFICIEL.annee, nom: c.c, ordre: i }; D().centresCep.push(x); }
+      x.ordre = i; if (!x.resp && !x.tel) { x.resp = c.nom; x.tel = c.tel; }
+    });
+    const idx = {};
+    (D().ecoles || []).filter(estPrimaire).forEach(e => { (idx[cleEcole(e.nom)] = idx[cleEcole(e.nom)] || []).push(e); });
+    OFFICIEL.ecoles.forEach(o => {
+      const e = [cleEcole(o[2]), cleEcole(o[1])].filter(Boolean).map(k => idx[k]).filter(l => l && l.length === 1)[0];
+      if (!e) return;
+      const r = recSure(e[0].id);
+      if (!r.centre) r.centre = o[0];
+    });
+    A().saveData();
+  }
   const etat = { onglet: 'cs', cm2seul: true };
   const n0 = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
   const pc = (a, b) => (b ? (Math.round(1000 * a / b) / 10).toString().replace('.', ',') + ' %' : '—');
 
   /* ------------------------------------------------------------------ données */
   function centres() {
+    chargerOfficiel();
     D().centresCep = D().centresCep || [];
     let l = D().centresCep.filter(c => c.annee === annee());
     if (!l.length) {
@@ -151,6 +175,7 @@
   function majMotif(ecoleId, v) { recSure(ecoleId).motif = v; A().saveData(); }
   function affecter(ecoleId, centre) { if (!ecoleId) return; recSure(ecoleId).centre = centre; A().saveData(); reaff(); }
   function reinit(ecoleId) { const r = rec(ecoleId); if (!r) return; const c = r.centre; Object.keys(r).forEach(k => { if (!/^(id|annee|ecoleId|centre)$/.test(k)) delete r[k]; }); r.centre = c; A().saveData(); reaff(); }
+  function majResp(id, k, v) { const c = (D().centresCep || []).filter(x => String(x.id) === String(id))[0]; if (c) { c[k] = String(v || '').trim(); A().saveData(); } }
   function ajouterCentre() {
     const el = document.getElementById('cc-nouveau'); const nom = (el && el.value || '').trim().toUpperCase(); if (!nom) return;
     if (centres().some(c => c.nom === nom)) { alert('Ce centre existe déjà.'); return; }
@@ -182,7 +207,8 @@
   function vueCentre(nom) {
     const ls = lignesCentre(nom), deja = ecolesDuCentre(nom).map(e => String(e.id));
     const libres = ecolesCM2().filter(e => { const r = rec(e.id); return !(r && r.centre); });
-    let h = barreExport(nom) + specsCentre(nom).map(htmlSpec).join('');
+    const cc = centres().filter(c => c.nom === nom)[0] || {};
+    let h = barreExport(nom) + '<p><b>Responsable du centre :</b> ' + esc(cc.resp || '—') + (cc.tel ? ' · ' + esc(cc.tel) : '') + '</p>' + specsCentre(nom).map(htmlSpec).join('');
     h += '<h4 style="margin:18px 0 4px;color:#006633">Ajouter une école de provenance au centre</h4><p><select id="cc-add"><option value="">— école ayant le CM2, sans centre —</option>'
       + libres.map(e => '<option value="' + esc(e.id) + '">' + esc(e.nom) + '</option>').join('') + '</select> '
       + '<button class="btn btn-success" onclick="CentresCep.affecter(document.getElementById(\'cc-add\').value,\'' + esc(nom).replace(/'/g, '\\\'') + '\')">+ Ajouter</button></p>';
@@ -213,7 +239,7 @@
   }
   function vueCentres() {
     return '<p class="ped-aide">Les centres de la circonscription de Pobè sont préchargés ; vous pouvez en ajouter, en supprimer, selon la saison.</p>'
-      + '<ul>' + centres().map(c => '<li>' + esc(c.nom) + ' — ' + ecolesDuCentre(c.nom).length + ' école(s) <button class="btn btn-secondary" onclick="CentresCep.supprimerCentre(\'' + esc(c.nom).replace(/'/g, '\\\'') + '\')">Supprimer</button></li>').join('') + '</ul>'
+      + '<ul>' + centres().map(c => '<li>' + esc(c.nom) + ' — ' + ecolesDuCentre(c.nom).length + ' école(s) · responsable : <input style="width:170px" placeholder="Nom" value="' + esc(c.resp || '') + '" onchange="CentresCep.majResp(\'' + esc(c.id) + '\',\'resp\',this.value)"> <input style="width:110px" placeholder="Téléphone" value="' + esc(c.tel || '') + '" onchange="CentresCep.majResp(\'' + esc(c.id) + '\',\'tel\',this.value)"> <button class="btn btn-secondary" onclick="CentresCep.supprimerCentre(\'' + esc(c.nom).replace(/'/g, '\\\'') + '\')">Supprimer</button></li>').join('') + '</ul>'
       + '<p><input id="cc-nouveau" placeholder="Nom du centre"> <button class="btn btn-success" onclick="CentresCep.ajouterCentre()">+ Ajouter</button> ' + BT('Reprendre les centres de Pobè', 'CentresCep.reprendrePobe()') + '</p>';
   }
   function page() {
@@ -228,5 +254,5 @@
   }
   global.Extra = global.Extra || { pages: {} };
   global.Extra.pages.centresCep = page;
-  global.CentresCep = { page, onglet, filtre, maj, majMotif, affecter, reinit, ajouterCentre, supprimerCentre, reprendrePobe, exporter, specsCS, specsCentre, ecolesCM2, centres };
+  global.CentresCep = { page, onglet, filtre, maj, majMotif, affecter, reinit, ajouterCentre, majResp, supprimerCentre, reprendrePobe, exporter, specsCS, specsCentre, ecolesCM2, centres };
 })(window);
